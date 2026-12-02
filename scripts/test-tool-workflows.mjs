@@ -43,7 +43,7 @@ const selected = allTools.filter(
 )
 assert(selected.length > 0, 'No tool paths matched --only')
 
-async function checkLanguageSettings(browser, origin) {
+async function checkLanguagePicker(browser, origin) {
   const context = await browser.newContext({
     locale: 'es-MX',
     viewport: { width: 1440, height: 900 },
@@ -51,16 +51,27 @@ async function checkLanguageSettings(browser, origin) {
   try {
     const page = await context.newPage()
     const ready = page.locator('#workspace-controls:not([disabled])')
-    const settings = page.locator(
-      'aside [data-slot="language-settings"] select',
-    )
+    const picker = (tab) =>
+      tab.locator('[data-slot="language-picker"] select:visible')
+    const checkLanguage = async (tab, path, language) => {
+      await tab.waitForURL((url) => url.pathname === path)
+      await tab.waitForFunction(
+        ({ language, path }) =>
+          document.documentElement.lang === language &&
+          document.head.querySelector('link[rel="canonical"]')?.href ===
+            'https://toolbox.computer' + path,
+        { language, path },
+      )
+      assert.equal(await picker(tab).inputValue(), language)
+    }
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
 
-    await page.goto(origin + '/images/resize')
-    await page.waitForURL('**/es/images/resize')
+    const suffix = '?from=picker#main-content'
+    await page.goto(origin + '/images/resize' + suffix)
     await ready.waitFor({ state: 'attached' })
-    await page.waitForFunction(() => document.documentElement.lang === 'es')
+    await page.waitForLoadState('networkidle')
+    await checkLanguage(page, '/images/resize', 'en')
     await page.locator('main input[type=file]').setInputFiles({
       name: 'selected.jpg',
       mimeType: 'image/jpeg',
@@ -76,49 +87,25 @@ async function checkLanguageSettings(browser, origin) {
       .getByText('selected.jpg', { exact: true })
     await uploaded.waitFor()
 
-    await settings.selectOption('ar')
-    await page.waitForURL('**/ar/images/resize')
+    await picker(page).selectOption('ar')
+    await checkLanguage(page, '/ar/images/resize', 'ar')
+    assert.equal(page.url(), origin + '/ar/images/resize' + suffix)
     await page.waitForFunction(() => document.documentElement.dir === 'rtl')
     await uploaded.waitFor()
     await page.locator('aside a[href="/ar"]').waitFor()
-    const preferences = await context.cookies()
-    assert.equal(
-      preferences.find(({ name }) => name === 'toolbox-language')?.value,
-      'ar',
-    )
-
-    await page.goto(origin + '/pdfs/merge')
-    await page.waitForURL('**/ar/pdfs/merge')
-    await page.waitForFunction(() => document.documentElement.lang === 'ar')
     const explicit = await context.newPage()
     explicit.on('pageerror', (error) => errors.push(error.message))
+    await context.addCookies([
+      { name: 'toolbox-language', value: 'ar', url: origin },
+    ])
+    await explicit.goto(origin + '/pdfs/merge')
+    await explicit.waitForLoadState('networkidle')
+    await checkLanguage(explicit, '/pdfs/merge', 'en')
+
     await explicit.goto(origin + '/ja/pdfs/merge')
-    await explicit.locator('#workspace-controls:not([disabled])').waitFor({
-      state: 'attached',
-    })
-    await explicit.waitForFunction(() => document.documentElement.lang === 'ja')
-    assert.equal(new URL(explicit.url()).pathname, '/ja/pdfs/merge')
-
-    const explicitSettings = explicit.locator(
-      'aside [data-slot="language-settings"] select',
-    )
-    await explicit.waitForFunction(
-      () =>
-        document.querySelector('aside [data-slot="language-settings"] select')
-          ?.value === 'ar',
-    )
-    await explicitSettings.selectOption('ja')
-    await explicit.waitForFunction(() =>
-      document.cookie.split('; ').includes('toolbox-language=ja'),
-    )
-
-    await explicitSettings.selectOption('en')
-    await explicit.waitForURL((url) => url.pathname === '/pdfs/merge')
-    await explicit.waitForFunction(
-      () =>
-        document.documentElement.lang === 'en' &&
-        document.cookie.split('; ').includes('toolbox-language=en'),
-    )
+    await checkLanguage(explicit, '/ja/pdfs/merge', 'ja')
+    await picker(explicit).selectOption('en')
+    await checkLanguage(explicit, '/pdfs/merge', 'en')
 
     const qr = await context.newPage()
     qr.on('pageerror', (error) => errors.push(error.message))
@@ -129,29 +116,29 @@ async function checkLanguageSettings(browser, origin) {
       .click()
     const alert = qr.getByRole('alert')
     await alert.filter({ hasText: 'Enter a full website address' }).waitFor()
-    await qr
-      .locator('aside [data-slot="language-settings"] select')
-      .selectOption('es')
-    await qr.waitForURL('**/es/utilities/qr')
+    await picker(qr).selectOption('es')
+    await checkLanguage(qr, '/es/utilities/qr', 'es')
     await alert.filter({ hasText: 'dirección' }).waitFor()
     assert.equal(await qr.locator('#qr-content').inputValue(), 'not-a-website')
 
-    await qr
-      .locator('aside [data-slot="language-settings"] select')
-      .selectOption('pt-BR')
-    await qr.waitForURL('**/pt-br/utilities/qr')
-    await qr.waitForFunction(
-      () =>
-        document.documentElement.lang === 'pt-BR' &&
-        document.cookie.split('; ').includes('toolbox-language=pt-BR'),
-    )
-    await qr.goto(origin + '/images/convert')
-    await qr.waitForURL('**/pt-br/images/convert')
-    await qr.locator('aside a[href="/pt-br"]').waitFor()
+    await picker(qr).selectOption('pt-BR')
+    await checkLanguage(qr, '/pt-br/utilities/qr', 'pt-BR')
+    await qr.locator('aside a[href="/pt-br"]').click()
+    await checkLanguage(qr, '/pt-br', 'pt-BR')
+
+    const mobile = await context.newPage()
+    mobile.on('pageerror', (error) => errors.push(error.message))
+    await mobile.setViewportSize({ width: 320, height: 720 })
+    await mobile.goto(origin + '/')
+    const mobilePicker = mobile.getByRole('combobox', { name: 'Language' })
+    await mobilePicker.waitFor()
+    assert.equal(await mobilePicker.inputValue(), 'en')
+    await mobilePicker.selectOption('fr')
+    await checkLanguage(mobile, '/fr', 'fr')
 
     assert.deepEqual(errors, [])
     console.log(
-      'PASS language settings, cookie, localized links and retained file',
+      'PASS language picker, stable URLs, localized links and retained workspace',
     )
   } finally {
     await context.close()
@@ -197,7 +184,7 @@ try {
   })
   browser = await browserType.launch()
   if (values.preview) await checkToolBundles(browser, origin)
-  if (!values.only) await checkLanguageSettings(browser, origin)
+  if (!values.only) await checkLanguagePicker(browser, origin)
   const fixturePage = await browser.newPage()
   const fixtures = await workflowFixtures(fixturePage)
   await fixturePage.close()

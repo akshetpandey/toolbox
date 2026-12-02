@@ -38,14 +38,14 @@ the Brazilian Portuguese choice.
    in both browsers. Check narrow layouts, keyboard announcements, and
    right-to-left values where applicable. Record the locales and states covered.
 
-## URLs and preferences
+## Language URLs
 
 Existing English URLs are the fallback. All ten translations have a lowercase
-path prefix, including `/pt-br` for `pt-BR`. Every indexable URL has localized prerendered content,
-a self-canonical URL, and reciprocal `hreflang` links with English as
-`x-default`. The sitemap includes every localized URL. The browser applies its
-preferred supported language or the user's saved preference on entry through an
-unprefixed URL. An explicit locale URL serves its own language.
+path prefix, including `/pt-br` for `pt-BR`. Every indexable URL has localized
+prerendered content, a self-canonical URL, and reciprocal `hreflang` links with English as
+`x-default`. The sitemap includes every localized URL. The URL determines the
+language on every visit. The language picker switches to the same page in the
+selected language and keeps the current workspace open.
 
 Test catalog coverage and placeholders with `pnpm test`. The build
 prerenders each supported locale from the same routes and local catalogs. No

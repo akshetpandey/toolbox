@@ -6,26 +6,16 @@ import { createTranslator, imageDimensions } from '@/i18n/messages'
 import type { Catalog } from '@/i18n/messages'
 import ar from '@/i18n/locales/ar.json'
 import {
-  getLanguagePreference,
   languagePath,
-  matchBrowserLanguage,
   splitLanguagePath,
   supportedLanguages,
 } from '@/i18n/locales'
 
-test('uses the first supported browser preference and matches regional tags', () => {
-  expect(matchBrowserLanguage(['fr-CA', 'es-MX', 'en'])).toBe('fr')
-  expect(matchBrowserLanguage(['it-IT', 'es-MX', 'en'])).toBe('es')
-  expect(matchBrowserLanguage(['nl-BE', 'en'])).toBe('nl')
-  expect(matchBrowserLanguage(['PT-br', 'en'])).toBe('pt-BR')
-  expect(matchBrowserLanguage(['pt-PT', 'en'])).toBe('pt-BR')
-  expect(matchBrowserLanguage(['it', 'zh-Hans'])).toBe('en')
-})
-
-test('validates the cookie independently of locale URLs', () => {
-  expect(getLanguagePreference('theme=night; toolbox-language=ja')).toBe('ja')
-  expect(getLanguagePreference('toolbox-language=invalid')).toBe('browser')
-  expect(getLanguagePreference('toolbox-language=en')).toBe('en')
+test('uses English for unprefixed URLs and resolves supported locale prefixes', () => {
+  expect(splitLanguagePath('/pdfs/merge')).toEqual({
+    language: 'en',
+    path: '/pdfs/merge',
+  })
   expect(splitLanguagePath('/ar/pdfs/merge')).toEqual({
     language: 'ar',
     path: '/pdfs/merge',
@@ -36,7 +26,6 @@ test('validates the cookie independently of locale URLs', () => {
     path: '/estimation',
   })
   expect(languagePath('en', '/pdfs/merge')).toBe('/pdfs/merge')
-  expect(getLanguagePreference('toolbox-language=pt-BR')).toBe('pt-BR')
   expect(languagePath('pt-BR', '/pdfs/merge')).toBe('/pt-br/pdfs/merge')
   expect(splitLanguagePath('/pt-br/pdfs/merge')).toEqual({
     language: 'pt-BR',
