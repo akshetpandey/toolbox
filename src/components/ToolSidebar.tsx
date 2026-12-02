@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Hammer, Menu, X, ArrowUpRight, ShieldCheck } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { LanguageSettings } from '@/components/LanguageSettings'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { useProcessing } from '@/contexts/ProcessingContext'
 import { getToolCatalog } from '@/lib/toolCatalog'
 
@@ -123,7 +123,6 @@ export function ToolSidebar() {
           {t('toolSidebarFilesStayOnYourDevice')}
         </p>
         <ThemeToggle />
-        <LanguageSettings disabled={isProcessing} />
         <a
           href="https://github.com/akshetpandey/toolbox"
           target="_blank"
@@ -155,29 +154,35 @@ export function ToolSidebar() {
   )
   return (
     <>
-      <header className="mobile-app-bar fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-card px-4 xl:hidden">
+      <header className="mobile-app-bar fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border bg-card px-4 xl:hidden">
         {brand}
-        <button
-          type="button"
-          className={buttonVariants({ variant: 'outline' })}
-          aria-expanded={open}
-          aria-controls="tools-drawer"
-          onClick={(event) => {
-            // Safari does not focus clicked buttons. Give the native dialog a
-            // focused opener so Escape/close can restore keyboard focus.
-            event.currentTarget.focus()
-            setOpen(true)
-          }}
-        >
-          <Menu aria-hidden="true" />
-          {t('toolSidebarTools')}
-        </button>
+        <div className="flex items-center gap-2">
+          <LanguagePicker compact disabled={isProcessing} />
+          <button
+            type="button"
+            className={buttonVariants({ variant: 'outline' })}
+            aria-expanded={open}
+            aria-controls="tools-drawer"
+            onClick={(event) => {
+              // Safari does not focus clicked buttons. Give the native dialog a
+              // focused opener so Escape/close can restore keyboard focus.
+              event.currentTarget.focus()
+              setOpen(true)
+            }}
+          >
+            <Menu aria-hidden="true" />
+            {t('toolSidebarTools')}
+          </button>
+        </div>
       </header>
       <aside
         ref={sidebar}
         className="hidden h-dvh w-60 shrink-0 flex-col border-e border-border bg-card xl:flex"
       >
         <div className="shrink-0 px-6 py-4">{brand}</div>
+        <div className="shrink-0 px-6 pb-2">
+          <LanguagePicker disabled={isProcessing} />
+        </div>
         {navigation}
       </aside>
       <dialog
