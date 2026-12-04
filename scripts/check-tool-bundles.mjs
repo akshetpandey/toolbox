@@ -11,6 +11,11 @@ export async function checkToolBundles(browser, origin) {
   )
   const engines = new Set(Object.values(manifest).flat())
   assert(Object.values(manifest).every((assets) => assets.length > 0))
+  const ffmpegWasm = /^assets\/ffmpeg-core-[\w-]{8}\.wasm$/u
+  assert(
+    ![...engines].some((asset) => ffmpegWasm.test(asset)),
+    'FFmpeg WASM should be fetched only when the engine starts',
+  )
 
   const context = await browser.newContext()
   try {
@@ -94,17 +99,17 @@ export async function checkToolBundles(browser, origin) {
 
     // Capture the actual browser request even if its download is still in
     // flight when the controls appear. No worker should start at this point.
-    const wasm = manifest['/videos/trim'].find((asset) =>
-      /^assets\/ffmpeg-core-[\w-]{8}\.wasm$/.test(asset),
+    const coreScript = manifest['/videos/trim'].find((asset) =>
+      /^assets\/ffmpeg-core-[\w-]{8}\.js$/u.test(asset),
     )
-    assert(wasm, 'The trim tool must hint the fingerprinted FFmpeg WASM')
+    assert(coreScript, 'The trim tool must hint the fingerprinted core script')
     const prefetched = page.waitForRequest((request) =>
-      request.url().endsWith(`/${wasm}`),
+      request.url().endsWith(`/${coreScript}`),
     )
     await videoLink.click()
     await page.getByRole('heading', { name: 'Trim video', level: 1 }).waitFor()
     await page
-      .locator(`link[rel=prefetch][href$="/${wasm}"]`)
+      .locator(`link[rel=prefetch][href$="/${coreScript}"]`)
       .waitFor({ state: 'attached' })
     assert.match(
       (await (await prefetched).allHeaders())['sec-purpose'] ?? '',
@@ -128,6 +133,10 @@ export async function checkToolBundles(browser, origin) {
     assert.deepEqual(
       await page.evaluate(() => globalThis.engineInitializations),
       [],
+    )
+    assert(
+      !requested.some((asset) => ffmpegWasm.test(asset)),
+      'Opening the trim tool must leave FFmpeg WASM for initialization',
     )
     await page.close()
 

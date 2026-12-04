@@ -23,7 +23,9 @@ const engines = {
   exif: { packages: ['@uswriting/exiftool'], assets: ['zeroperl.wasm'] },
   media: {
     packages: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
-    assets: ['ffmpeg-core.js', 'ffmpeg-core.wasm', 'ffmpeg-core.worker.js'],
+    // Chrome's in-memory cache can drop the large WASM after prefetching.
+    // Leave its download to the shared FFmpeg initializer.
+    assets: ['ffmpeg-core.js', 'ffmpeg-core.worker.js'],
   },
   editPDF: { packages: ['pdf-lib'] },
   renderPDF: {
