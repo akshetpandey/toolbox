@@ -292,6 +292,7 @@ function PDFToolsLayout() {
       supportedFormats={['PDF']}
       selectedFileIcon={File}
       disabled={isProcessing}
+      unsavedEditsKey="pdfs.edit."
     />
   )
   const draggedFile = (id: UniqueIdentifier) =>

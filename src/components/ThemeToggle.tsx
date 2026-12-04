@@ -24,7 +24,7 @@ export function ThemeToggle() {
           aria-pressed={theme === option.value}
           title={option.label}
           onClick={() => setTheme(option.value)}
-          className={`flex h-11 w-10 items-center justify-center rounded-md transition-colors focus-ring ${theme === option.value ? 'bg-card text-foreground shadow-[0_1px_3px_oklch(0.25_0.03_264/0.14)] ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'}`}
+          className={`flex size-11 items-center justify-center rounded-md transition-colors focus-ring ${theme === option.value ? 'bg-card text-foreground shadow-[0_1px_3px_oklch(0.25_0.03_264/0.14)] ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'}`}
         >
           <option.icon aria-hidden="true" className="size-4" />
         </button>

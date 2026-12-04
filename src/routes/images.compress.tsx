@@ -238,7 +238,7 @@ function CompressPage() {
                   aria-hidden="true"
                   className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"
                 >
-                  KB
+                  {t('imagesCompressKilobytes')}
                 </span>
               </div>
               <div
@@ -257,7 +257,9 @@ function CompressPage() {
                     }}
                     className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-sm font-medium tabular-nums shadow-card transition-colors hover:border-primary/40 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-accent-foreground disabled:opacity-50"
                   >
-                    {limit < 1000 ? `${limit} KB` : `${limit / 1000} MB`}
+                    {limit < 1000
+                      ? t('imagesCompressSizeKB', { size: limit })
+                      : t('imagesCompressSizeMB', { size: limit / 1000 })}
                   </button>
                 ))}
               </div>

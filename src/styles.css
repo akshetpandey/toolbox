@@ -548,11 +548,6 @@ input[type='range'].dual-range::-moz-range-thumb {
   pointer-events: auto;
 }
 
-/* Legacy slider class kept for older range inputs. */
-.slider {
-  width: 100%;
-}
-
 /* Hide scrollbars for horizontal scrolling */
 .scrollbar-hide {
   -ms-overflow-style: none; /* Internet Explorer 10+ */

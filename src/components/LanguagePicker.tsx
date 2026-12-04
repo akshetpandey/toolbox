@@ -69,7 +69,7 @@ export function LanguagePicker({
           role="alert"
           className={
             compact
-              ? 'fixed inset-x-4 top-16 rounded-lg border border-border bg-card p-3 text-sm text-destructive shadow-md'
+              ? 'fixed inset-x-4 top-16 rounded-lg border border-border bg-card py-3 ps-9 pe-3 text-sm text-destructive shadow-md'
               : 'text-sm text-destructive'
           }
         >

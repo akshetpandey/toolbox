@@ -12,7 +12,6 @@ import {
 } from '@/components/PDFPageThumbnail'
 import { Button } from '@/components/ui/button'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
-import { useUnsavedEdits } from '@/hooks/useUnsavedEdits'
 import { organizePDF, pdfBaseName, type PDFPageEdit } from '@/lib/pdf-edit'
 
 export const Route = createFileRoute('/pdfs/organize')({
@@ -36,7 +35,6 @@ function PDFOrganizeRoute() {
     [count],
   )
   const pages = edits ?? initial
-  useUnsavedEdits(edits !== null)
   return (
     <PDFAction
       file={file}
@@ -45,6 +43,7 @@ function PDFOrganizeRoute() {
       label={t('pdfsOrganizeSaveOrganizedPDF')}
       onReset={clearFiles}
       disabled={!edits || !pages.length}
+      unsavedEdits={edits !== null}
       run={async () => {
         if (!file) throw new MessageError('pdfsOrganizeChooseAPDFFirst')
         return {

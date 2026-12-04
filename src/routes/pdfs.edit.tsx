@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui'
 import { useProcessing } from '@/contexts/ProcessingContext'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
-import { useUnsavedEdits } from '@/hooks/useUnsavedEdits'
 import { canvasBlob, pdfBaseName } from '@/lib/pdf-edit'
 import {
   editPDF,
@@ -60,7 +59,6 @@ function PDFEditorPage() {
     'pdfs.edit.editor.draft',
     defaultMark,
   )
-  useUnsavedEdits(marks.length > 0 || Object.keys(values).length > 0)
   const [model, setModel] = useState<{
     file: File
     data: Awaited<ReturnType<typeof readPDFForm>>
@@ -209,6 +207,7 @@ function PDFEditorPage() {
       label={t('pdfsEditSaveAndDownloadPDF')}
       onReset={clearFiles}
       disabled={!currentModel || Boolean(loadError)}
+      unsavedEdits={marks.length > 0 || Object.keys(values).length > 0}
       run={async (signal) => {
         if (!file) throw new MessageError('pdfsEditChooseAPDFFirst')
         return {

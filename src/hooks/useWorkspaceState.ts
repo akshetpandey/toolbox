@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
+import { releaseUnsavedEdits } from '@/hooks/useUnsavedEdits'
 
 interface WorkspaceSnapshot<T> {
   value: T | undefined
@@ -109,6 +110,7 @@ export function invalidateWorkspaceState(
     // Only its small key/generation shell remains; all cached data is released.
     invalidated.push(entry)
   }
+  releaseUnsavedEdits(prefixes, preserve)
   // Drop every affected value before notifying any active consumer.
   for (const entry of invalidated) {
     for (const listener of entry.listeners) listener()

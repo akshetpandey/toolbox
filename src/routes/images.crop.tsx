@@ -143,24 +143,53 @@ function CropImage() {
         ),
       }
     } else {
-      // New selections and corner handles both span from a fixed anchor.
-      const anchor =
-        start.mode === 'new'
-          ? start
-          : {
-              x: start.mode.endsWith('w') ? origin.x + origin.width : origin.x,
-              y: start.mode.startsWith('n')
-                ? origin.y + origin.height
-                : origin.y,
-            }
-      if (anchor.x === end.x || anchor.y === end.y) return
+      // New selections span from where the drag began. A corner handle moves
+      // its corner by the drag distance and keeps the opposite corner fixed,
+      // so grabbing a handle slightly off its corner, or tapping it, does not
+      // make the selection jump.
+      let anchor: { x: number; y: number } = start
+      let corner = end
+      if (start.mode !== 'new') {
+        const west = start.mode.endsWith('w')
+        const north = start.mode.startsWith('n')
+        anchor = {
+          x: west ? origin.x + origin.width : origin.x,
+          y: north ? origin.y + origin.height : origin.y,
+        }
+        corner = {
+          x: Math.min(
+            dimensions.width,
+            Math.max(
+              0,
+              (west ? origin.x : origin.x + origin.width) + end.x - start.x,
+            ),
+          ),
+          y: Math.min(
+            dimensions.height,
+            Math.max(
+              0,
+              (north ? origin.y : origin.y + origin.height) + end.y - start.y,
+            ),
+          ),
+        }
+      }
+      if (anchor.x === corner.x || anchor.y === corner.y) return
       next = {
-        x: Math.min(anchor.x, end.x),
-        y: Math.min(anchor.y, end.y),
-        width: Math.abs(anchor.x - end.x),
-        height: Math.abs(anchor.y - end.y),
+        x: Math.min(anchor.x, corner.x),
+        y: Math.min(anchor.y, corner.y),
+        width: Math.abs(anchor.x - corner.x),
+        height: Math.abs(anchor.y - corner.y),
       }
     }
+    // A tap on the selection or a handle changes nothing; keep any result.
+    if (
+      start.mode !== 'new' &&
+      next.x === origin.x &&
+      next.y === origin.y &&
+      next.width === origin.width &&
+      next.height === origin.height
+    )
+      return
     update({
       crop: {
         x: String(next.x),
@@ -229,7 +258,7 @@ function CropImage() {
     settings.rotation !== 0 ||
     settings.flipHorizontal ||
     settings.flipVertical
-  useUnsavedEdits(edited && !result)
+  useUnsavedEdits('images.crop.', edited && !result)
   const showSelection = Boolean(dimensions && valid)
   const selectionStyle = dimensions
     ? {

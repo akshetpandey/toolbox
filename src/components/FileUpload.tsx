@@ -1,5 +1,6 @@
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useHydrated } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { Upload, FileImage, RefreshCw, X } from 'lucide-react'
@@ -30,6 +31,11 @@ interface FileUploadProps {
   disabled?: boolean
   /** Accept files dropped anywhere on the page, not only on this card. */
   dropAnywhere?: boolean
+  /**
+   * Workspace prefix that replacing or clearing the file invalidates. When an
+   * editor under it has undownloaded edits, those actions ask first.
+   */
+  unsavedEditsKey?: string
 }
 
 const hasFiles = (event: DragEvent) =>
@@ -50,6 +56,7 @@ export function FileUpload({
   selectedActionLabel,
   disabled: disabledByTool = false,
   dropAnywhere = true,
+  unsavedEditsKey,
 }: FileUploadProps) {
   const t = useTranslator()
   const hydrated = useHydrated()
@@ -59,13 +66,15 @@ export function FileUpload({
   const [pageDragging, setPageDragging] = useState(false)
   const selected = selectedFiles.length > 0
   // Replacing or clearing a file in an editor would throw away its edits.
+  // Ask only once a replacement is in hand, so cancelling the picker never
+  // prompts and the prompt cannot outlast the click that opens the picker.
   const confirmDiscard = () =>
-    multiple ||
+    !unsavedEditsKey ||
     !selected ||
-    !hasUnsavedEdits() ||
+    !hasUnsavedEdits(unsavedEditsKey) ||
     window.confirm(t('fileUploadDiscardEdits'))
   const choose = () => {
-    if (!disabled && confirmDiscard()) input.current?.click()
+    if (!disabled) input.current?.click()
   }
   const select = (files: FileList) => {
     if (confirmDiscard()) onFileSelect(files)
@@ -261,25 +270,30 @@ export function FileUpload({
           </ul>
         </div>
       )}
-      {pageDragging && !dragging && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-background/80 backdrop-blur-sm"
-        >
-          <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-8 py-6 text-center shadow-raised">
-            <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <Upload className="size-6" />
-            </span>
-            <p className="text-base font-semibold">
-              {t(
-                multiple
-                  ? 'fileUploadDropFilesToAdd'
-                  : 'fileUploadDropFileToOpen',
-              )}
-            </p>
-          </div>
-        </div>
-      )}
+      {pageDragging &&
+        !dragging &&
+        // Portal out of the sticky file column, whose stacking context would
+        // otherwise let later controls paint above the overlay.
+        createPortal(
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-background/80 backdrop-blur-sm"
+          >
+            <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-8 py-6 text-center shadow-raised">
+              <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                <Upload className="size-6" />
+              </span>
+              <p className="text-base font-semibold">
+                {t(
+                  multiple
+                    ? 'fileUploadDropFilesToAdd'
+                    : 'fileUploadDropFileToOpen',
+                )}
+              </p>
+            </div>
+          </div>,
+          document.body,
+        )}
       <input
         ref={input}
         type="file"
@@ -292,7 +306,7 @@ export function FileUpload({
         className="hidden"
         onChange={(event) => {
           if (event.target.files?.length && !disabled)
-            onFileSelect(event.target.files)
+            select(event.target.files)
           event.target.value = ''
         }}
       />

@@ -62,6 +62,9 @@ function VideoTrimComponent() {
       end: String(Math.min(duration, start + length)),
     })
   }
+  // When the thumbs meet, keep the one with room to move on top: start in the
+  // upper half of the timeline, end in the lower half.
+  const startOnTop = start > duration / 2
   const extension =
     action.selectedFile?.animation?.format ??
     action.selectedFile?.name.split('.').pop() ??
@@ -115,7 +118,7 @@ function VideoTrimComponent() {
                         ),
                       })
                     }
-                    className="dual-range absolute inset-0 w-full"
+                    className={`dual-range absolute inset-0 w-full ${startOnTop ? 'z-10' : ''}`}
                   />
                   <input
                     type="range"

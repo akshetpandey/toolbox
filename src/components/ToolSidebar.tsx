@@ -140,7 +140,7 @@ export function ToolSidebar() {
                           aria-disabled={isProcessing || undefined}
                           onClick={guard}
                           className={cn(
-                            'nav-link relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors xl:min-h-9',
+                            'nav-link relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors',
                             current
                               ? 'bg-accent font-medium text-accent-foreground before:absolute before:inset-y-1.5 before:-start-[calc(0.5rem+1.5px)] before:w-0.5 before:rounded-full before:bg-primary'
                               : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -183,7 +183,7 @@ export function ToolSidebar() {
           rel="noopener noreferrer"
           aria-label={t('toolSidebarOpenSourceOnGitHub')}
           title={t('toolSidebarOpenSourceOnGitHub')}
-          className="inline-flex min-h-8 items-center gap-1 rounded-sm text-xs text-muted-foreground hover:text-foreground focus-ring"
+          className="inline-flex min-h-11 items-center gap-1 rounded-sm text-xs text-muted-foreground hover:text-foreground focus-ring"
         >
           GitHub
           <ArrowUpRight aria-hidden="true" className="size-3" />

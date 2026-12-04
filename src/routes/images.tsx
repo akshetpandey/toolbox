@@ -314,15 +314,21 @@ function ImageToolsLayout() {
     invalidateImageWork()
   }, [selection, setSelectedFiles, setMetadata, setExifMetadata])
 
-  const replaceBatchFiles = (files: File[]) => {
+  // Adding or removing images keeps the chosen settings; only clearing the
+  // batch starts over.
+  const replaceBatchFiles = (files: File[], { keepOptions = true } = {}) => {
     setBatchFiles(files)
-    invalidateWorkspaceState(['imageBatch.options', 'result.imageBatch.'])
+    invalidateWorkspaceState([
+      'imageBatch.failed',
+      'result.imageBatch.',
+      ...(keepOptions ? [] : ['imageBatch.options']),
+    ])
   }
 
   const contextValue: ImageToolsContextType = {
     selectedFile: selectedFiles[0] || null,
     batchFiles,
-    clearBatchFiles: () => replaceBatchFiles([]),
+    clearBatchFiles: () => replaceBatchFiles([], { keepOptions: false }),
     metadata,
     exifMetadata,
     isExtractingExif,
@@ -355,7 +361,7 @@ function ImageToolsLayout() {
       }}
       onClearFiles={() => {
         setBatchSelectionError(null)
-        replaceBatchFiles([])
+        replaceBatchFiles([], { keepOptions: false })
       }}
       disabled={isProcessing}
       acceptedTypes={acceptedImageTypes}
@@ -419,6 +425,7 @@ function ImageToolsLayout() {
       description={t('imagesChooseAnImageFromThisDevice')}
       supportedFormats={supportedImageFormats}
       selectedFileIcon={FileImage}
+      unsavedEditsKey="images."
     >
       {/* Phones and tablets keep a compact row. On desktop, tools without
           their own canvas show a larger preview to confirm the right image. */}

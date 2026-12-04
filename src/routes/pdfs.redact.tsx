@@ -7,7 +7,6 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { PDFAction, usePDFSource } from '@/components/PDFAction'
 import { Button, Input, Label } from '@/components/ui'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
-import { useUnsavedEdits } from '@/hooks/useUnsavedEdits'
 import { canvasBlob, pdfBaseName } from '@/lib/pdf-edit'
 import {
   openBrowserPDF,
@@ -111,7 +110,6 @@ function PDFRedactRoute() {
     [],
   )
   const [draft, setDraft] = useState<PDFRedaction | null>(null)
-  useUnsavedEdits(areas.length > 0)
   const gesture = useRef<{ pointer: number; start: Point } | null>(null)
   const { url, error } = usePagePreview(count ? file : undefined, page)
   const [coordinates, setCoordinates] = useState({
@@ -150,6 +148,7 @@ function PDFRedactRoute() {
       label={t('pdfsRedactRedactAndDownload')}
       status={message('pdfsRedactPreparingYourRedactedPDF')}
       disabled={areas.length === 0 || !count}
+      unsavedEdits={areas.length > 0}
       onReset={clearFiles}
       run={async (signal, setStatus) => {
         if (!file) throw new MessageError('pdfsRedactChooseAPDFFirst')
