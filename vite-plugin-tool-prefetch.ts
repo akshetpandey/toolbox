@@ -3,7 +3,7 @@ import { toolPaths } from './src/lib/toolPaths.ts'
 
 interface Engine {
   packages: string[]
-  /** Asset basenames whose URLs are imported by app code rather than the engine. */
+  /** Original names of assets emitted at fingerprinted paths. */
   assets?: string[]
   /** URLs used by engines that resolve their own sidecars. */
   static?: string[]
@@ -20,24 +20,20 @@ const engines = {
     assets: ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'],
     static: ['models/u2netp.onnx'],
   },
-  exif: { packages: ['@uswriting/exiftool'], static: ['zeroperl.wasm'] },
+  exif: { packages: ['@uswriting/exiftool'], assets: ['zeroperl.wasm'] },
   media: {
     packages: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
-    static: [
-      'ffmpeg-core/ffmpeg-core.js',
-      'ffmpeg-core/ffmpeg-core.wasm',
-      'ffmpeg-core/ffmpeg-core.worker.js',
-    ],
+    assets: ['ffmpeg-core.js', 'ffmpeg-core.wasm', 'ffmpeg-core.worker.js'],
   },
   editPDF: { packages: ['pdf-lib'] },
   renderPDF: {
     packages: ['pdfjs-dist'],
-    static: ['pdf-engines/pdfjs/pdf.worker.min.mjs'],
+    assets: ['pdf-engines/pdfjs/pdf.worker.min.mjs'],
   },
   ocr: {
     packages: ['tesseract.js'],
     // Tesseract selects its core variant at runtime. Hint the common assets.
-    static: [
+    assets: [
       'pdf-engines/tesseract/worker.min.js',
       'pdf-engines/tesseract/eng.traineddata.gz',
     ],
@@ -45,7 +41,7 @@ const engines = {
   qr: { packages: ['qrcode'] },
   pdfFont: {
     packages: ['@pdf-lib/fontkit'],
-    static: ['pdf-engines/pdfjs/standard_fonts/LiberationSans-Regular.ttf'],
+    assets: ['pdf-engines/pdfjs/standard_fonts/LiberationSans-Regular.ttf'],
   },
   word: { packages: ['docx'] },
   archive: { packages: ['7z-wasm'], assets: ['7zz.wasm'] },
@@ -60,7 +56,7 @@ const engines = {
     assets: ['pandoc.wasm', 'typst_ts_web_compiler_bg.wasm'],
   },
   hash: { packages: ['hash-wasm'] },
-  mime: { packages: ['wasmagic'], static: ['libmagic-wrapper.wasm'] },
+  mime: { packages: ['wasmagic'], assets: ['libmagic-wrapper.wasm'] },
 } satisfies Record<string, Engine>
 
 const toolEngines = {

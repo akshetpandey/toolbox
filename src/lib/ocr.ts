@@ -2,6 +2,7 @@ import { message } from '@/i18n/messages'
 import type { LocalizedMessage, MessageKey } from '@/i18n/messages'
 import { MessageError } from '@/i18n/MessageError'
 import type { Worker } from 'tesseract.js'
+import { pdfAssetsBase } from './pdf-asset-paths'
 import { canvasBlob } from './pdf-edit'
 
 export function abortable<T>(
@@ -29,7 +30,7 @@ export async function createOCRWorker(
     default: { createWorker, OEM, PSM },
   } = await import('tesseract.js/dist/tesseract.esm.min.js')
   signal.throwIfAborted()
-  const assetBase = new URL('/pdf-engines/tesseract/', location.origin).href
+  const assetBase = new URL(`${pdfAssetsBase}tesseract/`, location.origin).href
   const startupSignal = AbortSignal.any([signal, AbortSignal.timeout(30_000)])
   const initialization = new Promise<Worker>((resolve, reject) => {
     void createWorker('eng', OEM.LSTM_ONLY, {

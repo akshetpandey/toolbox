@@ -1,5 +1,7 @@
 import { MessageError } from '@/i18n/MessageError'
 import { workspaceEnglish as english } from '@/i18n/workspaceMessages'
+import libmagicWasmUrl from '@/assets/libmagic-wrapper.wasm?url'
+import zeroperlWasmUrl from '@/assets/zeroperl.wasm?url'
 import type { parseMetadata, writeMetadata } from '@uswriting/exiftool'
 import type { WASMagic } from 'wasmagic'
 import type { md5 } from 'hash-wasm'
@@ -12,6 +14,15 @@ let _WASMagic: typeof WASMagic | null = null
 let _md5: typeof md5 | null = null
 let _sha1: typeof sha1 | null = null
 let _sha256: typeof sha256 | null = null
+
+function fetchExifAsset(...[input, init]: unknown[]) {
+  return fetch(
+    typeof input === 'string' && input.endsWith('zeroperl.wasm')
+      ? zeroperlWasmUrl
+      : (input as RequestInfo | URL),
+    init as RequestInit,
+  )
+}
 
 // Lazy load EXIF tool library
 async function loadExifTool(): Promise<{
@@ -87,7 +98,7 @@ const initMagic = async (): Promise<WASMagic> => {
     try {
       const WASMagicClass = await loadWASMagic()
       _magicInstance = await WASMagicClass.create({
-        locateFile: (path: string) => `/${path}`,
+        locateFile: () => libmagicWasmUrl,
       })
       console.log('📋 Metadata: WASMagic instance created successfully')
       return _magicInstance
@@ -115,14 +126,7 @@ export const extractExifMetadata = async (
     const exifResult = await parseMetadata(file, {
       args: ['-json'],
       transform: (data) => JSON.parse(data) as ExifMetadata[],
-      fetch: (...args: unknown[]) => {
-        const input = args[0]
-        // Redirect zeroperl.wasm requests to the public directory
-        if (typeof input === 'string' && input.endsWith('zeroperl.wasm')) {
-          return fetch('/zeroperl.wasm')
-        }
-        return fetch(input as RequestInfo | URL, args[1] as RequestInit)
-      },
+      fetch: fetchExifAsset,
     })
     console.log('📋 Metadata: EXIF metadata extraction successful', exifResult)
 
@@ -221,13 +225,7 @@ export const stripFileMetadata = async (file: File): Promise<Blob> => {
       {},
       {
         args: ['-all=', '--icc_profile:all'],
-        fetch: (...args: unknown[]) => {
-          const input = args[0]
-          if (typeof input === 'string' && input.endsWith('zeroperl.wasm')) {
-            return fetch('/zeroperl.wasm')
-          }
-          return fetch(input as RequestInfo | URL, args[1] as RequestInit)
-        },
+        fetch: fetchExifAsset,
       },
     )
 

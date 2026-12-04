@@ -94,7 +94,10 @@ export async function checkToolBundles(browser, origin) {
 
     // Capture the actual browser request even if its download is still in
     // flight when the controls appear. No worker should start at this point.
-    const wasm = 'ffmpeg-core/ffmpeg-core.wasm'
+    const wasm = manifest['/videos/trim'].find((asset) =>
+      /^assets\/ffmpeg-core-[\w-]{8}\.wasm$/.test(asset),
+    )
+    assert(wasm, 'The trim tool must hint the fingerprinted FFmpeg WASM')
     const prefetched = page.waitForRequest((request) =>
       request.url().endsWith(`/${wasm}`),
     )
