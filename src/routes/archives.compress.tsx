@@ -91,7 +91,7 @@ function CompressPage() {
   }
   return (
     <div className="space-y-4">
-      <Card className="shadow-none">
+      <Card>
         <CardContent className="p-4 sm:p-6">
           <form
             aria-label={t('archivesCompressCreateArchive')}

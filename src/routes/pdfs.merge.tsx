@@ -103,7 +103,7 @@ function PDFMergeRoute() {
 
   return (
     <div className="space-y-4">
-      <Card className="shadow-none">
+      <Card>
         <CardContent className="space-y-5 p-4 sm:p-6">
           <div className="space-y-2">
             <h2 className="text-lg font-semibold">

@@ -92,7 +92,7 @@ function VideoConvertComponent() {
               </Label>
               <select
                 id="video-output-format"
-                className="h-11 w-full rounded-md border bg-background px-3 text-base"
+                className="select-field w-full"
                 value={settings.format}
                 onChange={(event) => {
                   const format = event.target.value
@@ -126,7 +126,7 @@ function VideoConvertComponent() {
               </Label>
               <select
                 id="video-output-size"
-                className="h-11 w-full rounded-md border bg-background px-3 text-base"
+                className="select-field w-full"
                 value={settings.resolution}
                 onChange={(event) =>
                   setSettings({ ...settings, resolution: event.target.value })
@@ -223,7 +223,7 @@ function VideoConvertComponent() {
                 </Label>
                 <select
                   id="animation-fps"
-                  className="h-11 w-full rounded-md border bg-background px-3 text-base"
+                  className="select-field w-full"
                   value={settings.fps}
                   onChange={(event) =>
                     setSettings({ ...settings, fps: event.target.value })
@@ -263,7 +263,7 @@ function VideoConvertComponent() {
                   </Label>
                   <select
                     id="video-codec"
-                    className="h-11 w-full rounded-md border bg-background px-3 text-base"
+                    className="select-field w-full"
                     value={settings.videoCodec}
                     onChange={(event) =>
                       setSettings({
@@ -291,7 +291,7 @@ function VideoConvertComponent() {
                   </Label>
                   <select
                     id="video-audio-codec"
-                    className="h-11 w-full rounded-md border bg-background px-3 text-base"
+                    className="select-field w-full"
                     value={settings.audioCodec}
                     onChange={(event) =>
                       setSettings({
@@ -319,7 +319,7 @@ function VideoConvertComponent() {
                   </Label>
                   <select
                     id="convert-speed"
-                    className="h-11 w-full rounded-md border bg-background px-3 text-base"
+                    className="select-field w-full"
                     value={settings.preset}
                     onChange={(event) =>
                       setSettings({ ...settings, preset: event.target.value })

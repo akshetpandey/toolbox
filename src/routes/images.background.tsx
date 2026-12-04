@@ -3,6 +3,7 @@ import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { ChoiceCards } from '@/components/ui/choice-cards'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -153,27 +154,33 @@ function RemoveImageBackground() {
       <Card>
         <CardContent className="space-y-5 p-4 sm:p-6">
           <div className="space-y-2">
-            <Label htmlFor="background-mode">
-              {t('imagesBackgroundRemovalMethod')}
-            </Label>
-            <select
-              id="background-mode"
-              className="h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+            <ChoiceCards
+              legend={t('imagesBackgroundRemovalMethod')}
+              name="background-mode"
+              columns={2}
               value={mode}
               disabled={isProcessing}
-              onChange={(event) => {
-                setMode(event.target.value === 'color' ? 'color' : 'auto')
+              onChange={(value) => {
+                setMode(value)
                 clearResult()
                 setError('')
               }}
-            >
-              <option value="auto">{t('imagesBackgroundDetectSubject')}</option>
-              <option value="color">{t('imagesBackgroundSolidColor')}</option>
-            </select>
+              options={[
+                {
+                  value: 'auto',
+                  label: t('imagesBackgroundDetectSubject'),
+                  description: t('imagesBackgroundKeepTheMainSubjectInA'),
+                },
+                {
+                  value: 'color',
+                  label: t('imagesBackgroundSolidColor'),
+                  description: t(
+                    'imagesBackgroundMakeEveryPixelThatMatchesThe',
+                  ),
+                },
+              ]}
+            />
             <p className="text-sm text-muted-foreground">
-              {mode === 'auto'
-                ? t('imagesBackgroundKeepTheMainSubjectInA')
-                : t('imagesBackgroundMakeEveryPixelThatMatchesThe')}{' '}
               {t('imagesBackgroundAnimatedImagesExportTheirFirstFrame')}
             </p>
           </div>
@@ -186,14 +193,14 @@ function RemoveImageBackground() {
                 type="button"
                 aria-label={t('imagesBackgroundSampleAColorFromTheImage')}
                 disabled={isProcessing}
-                className="grid min-h-11 min-w-11 max-w-full cursor-crosshair place-items-center rounded-md bg-muted/30"
+                className="grid min-h-11 w-full min-w-11 cursor-crosshair place-items-center rounded-lg bg-muted/70 p-3 ring-1 ring-border ring-inset transition-shadow hover:ring-primary/50"
                 onClick={sampleColor}
               >
                 <img
                   ref={preview}
                   src={selectedFile.preview}
                   alt={t('imagesBackgroundBackgroundColorPreview')}
-                  className="block max-h-[45vh] max-w-full rounded-md"
+                  className="checkerboard block max-h-[45vh] max-w-full rounded-sm"
                 />
               </button>
             </div>
@@ -209,8 +216,11 @@ function RemoveImageBackground() {
                   type="color"
                   value={color}
                   onChange={(event) => changeColor(event.target.value)}
-                  className="h-10 w-14 cursor-pointer"
+                  className="h-11 w-16 cursor-pointer rounded-lg border border-input bg-card p-1 shadow-card"
                 />
+                <span className="font-mono text-sm text-muted-foreground uppercase">
+                  {color}
+                </span>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="background-tolerance">
@@ -253,12 +263,12 @@ function RemoveImageBackground() {
       {result && outputPreview?.blob === result.blob && (
         <section
           aria-label={t('imagesBackgroundBackgroundRemovalPreview')}
-          className="rounded-xl border bg-card p-4"
+          className="flex justify-center rounded-xl border bg-card p-4 shadow-card"
         >
           <img
             src={outputPreview.url}
             alt={t('imagesBackgroundImageWithTheBackgroundRemoved')}
-            className="block max-h-80 max-w-full rounded-md bg-muted/60"
+            className="checkerboard block max-h-80 max-w-full rounded-md"
           />
         </section>
       )}

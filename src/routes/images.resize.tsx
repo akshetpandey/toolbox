@@ -11,7 +11,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Loader2 } from 'lucide-react'
+import { Link2, Loader2, Unlink2 } from 'lucide-react'
+import { Segmented } from '@/components/ui/segmented'
+import { cn } from '@/lib/utils'
 import { type ResizeOptions } from '@/lib/imagemagick'
 import { imageOutputFilename, isHeifImage } from '@/lib/imageFiles'
 import { downloadBlob } from '@/lib/shared'
@@ -81,11 +83,28 @@ function ResizePage() {
     }))
   }
 
-  const validDimensions =
-    Number.isInteger(Number(settings.width)) &&
-    Number(settings.width) > 0 &&
-    Number.isInteger(Number(settings.height)) &&
-    Number(settings.height) > 0
+  const validWidth =
+    Number.isInteger(Number(settings.width)) && Number(settings.width) > 0
+  const validHeight =
+    Number.isInteger(Number(settings.height)) && Number(settings.height) > 0
+  const validDimensions = validWidth && validHeight
+  const original = selectedFile?.dimensions
+  const activePreset = original
+    ? [0.25, 0.5, 0.75, 1].find(
+        (percentage) =>
+          String(Math.max(1, Math.round(original.width * percentage))) ===
+            settings.width &&
+          String(Math.max(1, Math.round(original.height * percentage))) ===
+            settings.height,
+      )
+    : undefined
+  // Enlarging cannot add detail, so say so before people download a blurry
+  // result by mistake.
+  const enlarging =
+    validDimensions &&
+    original !== undefined &&
+    (Number(settings.width) > original.width ||
+      Number(settings.height) > original.height)
 
   const resizeImage = async () => {
     if (!selectedFile || !validDimensions) return
@@ -147,44 +166,60 @@ function ResizePage() {
               {t('imagesResizeStartWithTheOriginalSizeOr')}
             </p>
           </div>
-          <div
-            className="flex flex-wrap gap-2"
-            aria-label={t('imagesResizeResizePresets')}
-          >
-            {[0.25, 0.5, 0.75, 1].map((percentage) => (
-              <Button
-                key={percentage}
-                variant="outline"
-                disabled={!selectedFile || isProcessing}
-                onClick={() => applyPercentage(percentage)}
-              >
-                {percentage === 1
+          <Segmented
+            size="stretch"
+            label={t('imagesResizeResizePresets')}
+            disabled={!selectedFile || isProcessing}
+            value={activePreset}
+            onChange={applyPercentage}
+            options={[0.25, 0.5, 0.75, 1].map((percentage) => ({
+              value: percentage,
+              label:
+                percentage === 1
                   ? t('imagesResizeOriginalSize')
-                  : `${percentage * 100}%`}
-              </Button>
-            ))}
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
+                  : `${percentage * 100}%`,
+            }))}
+          />
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2 sm:gap-3">
+            <div className="flex min-w-0 flex-col gap-2">
               <Label htmlFor="width">{t('imagesResizeWidthPx')}</Label>
               <Input
                 id="width"
                 type="number"
+                inputMode="numeric"
                 min="1"
                 step="1"
                 value={settings.width}
+                aria-invalid={Boolean(settings.width) && !validWidth}
                 disabled={!selectedFile || isProcessing}
                 onChange={(event) => setDimension('width', event.target.value)}
               />
             </div>
-            <div className="flex flex-col gap-2">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'mb-1 flex size-9 items-center justify-center rounded-full transition-colors',
+                settings.maintainAspectRatio
+                  ? 'bg-accent text-primary'
+                  : 'text-muted-foreground',
+              )}
+            >
+              {settings.maintainAspectRatio ? (
+                <Link2 className="size-4" />
+              ) : (
+                <Unlink2 className="size-4" />
+              )}
+            </span>
+            <div className="flex min-w-0 flex-col gap-2">
               <Label htmlFor="height">{t('imagesResizeHeightPx')}</Label>
               <Input
                 id="height"
                 type="number"
+                inputMode="numeric"
                 min="1"
                 step="1"
                 value={settings.height}
+                aria-invalid={Boolean(settings.height) && !validHeight}
                 disabled={!selectedFile || isProcessing}
                 onChange={(event) => setDimension('height', event.target.value)}
               />
@@ -208,6 +243,11 @@ function ResizePage() {
             />
             {t('imagesResizeKeepAspectRatio')}
           </Label>
+          {enlarging && (
+            <p className="rounded-lg bg-warning-soft px-3.5 py-2.5 text-sm text-warning">
+              {t('imagesResizeLargerThanOriginal')}
+            </p>
+          )}
           {selectedFile && isHeifImage(selectedFile) && (
             <p className="text-sm text-muted-foreground">
               {t('imagesResizeHEICAndHEIFAreSavedAs')}

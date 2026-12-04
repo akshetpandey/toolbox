@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { useEffect, useRef, useState } from 'react'
 import { FileText } from 'lucide-react'
@@ -87,10 +88,12 @@ export function PDFPageThumbnail({
   index,
   rotation,
   watch,
+  className,
 }: {
   index: number
   rotation: number
   watch: WatchThumbnail | undefined
+  className?: string
 }) {
   const t = useTranslator()
   const tile = useRef<HTMLDivElement>(null)
@@ -115,7 +118,10 @@ export function PDFPageThumbnail({
   return (
     <div
       ref={tile}
-      className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-md bg-muted p-1.5 sm:size-24"
+      className={cn(
+        'grid size-20 shrink-0 place-items-center overflow-hidden rounded-md bg-muted p-1.5 sm:size-24',
+        className,
+      )}
     >
       {url ? (
         <img

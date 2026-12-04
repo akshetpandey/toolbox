@@ -21,21 +21,22 @@ export function LanguagePicker({
       className={
         compact
           ? 'relative shrink-0 rounded-lg has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-ring'
-          : 'space-y-1'
+          : 'relative has-disabled:opacity-50'
       }
     >
       <label
         htmlFor={id}
         className={
           compact
-            ? 'flex size-11 items-center justify-center rounded-lg border border-input bg-card'
-            : 'block text-sm font-medium'
+            ? 'flex size-11 items-center justify-center rounded-lg border border-input bg-card shadow-card'
+            : 'pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground'
         }
       >
-        {compact && <Languages aria-hidden="true" className="size-5" />}
-        <span className={compact ? 'sr-only' : undefined}>
-          {t('languageSettings')}
-        </span>
+        <Languages
+          aria-hidden="true"
+          className={compact ? 'size-5' : 'size-4'}
+        />
+        <span className="sr-only">{t('languageSettings')}</span>
       </label>
       <select
         id={id}
@@ -54,7 +55,7 @@ export function LanguagePicker({
         className={
           compact
             ? 'absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default'
-            : 'h-10 w-full rounded-lg border border-input bg-card px-2 text-sm focus-ring'
+            : 'h-11 w-full min-w-0 cursor-pointer truncate rounded-lg border border-input bg-card ps-9 pe-2 text-sm shadow-card outline-none hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25'
         }
       >
         {supportedLanguages.map((option) => (

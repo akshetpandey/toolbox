@@ -14,6 +14,7 @@ import {
   type SetStateAction,
 } from 'react'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
+import { useUnsavedEdits } from '@/hooks/useUnsavedEdits'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -244,6 +245,7 @@ function RedactPage() {
     'images.redact',
   )
   const result = redactionSource === selectedFile?.file ? exportedResult : null
+  useUnsavedEdits(redactionAreas.length > 0 && !result)
   const [scaleFactor, setScaleFactor] = useState({ x: 1, y: 1 })
   const [isExporting, setIsExporting] = useState(false)
   const [isStrippingMetadata, setIsStrippingMetadata] = useState(false)
@@ -1388,7 +1390,7 @@ function RedactPage() {
                     type="number"
                     min={field === 'width' || field === 'height' ? 10 : 0}
                     value={Math.round(redactionAreas[selectedIndex][field])}
-                    className="h-11 min-w-0 w-full rounded-md border bg-background px-3 text-base"
+                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base shadow-card"
                     onChange={(event) => {
                       const value = Number(event.target.value)
                       if (!Number.isFinite(value)) return

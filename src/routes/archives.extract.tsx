@@ -97,7 +97,7 @@ function ExtractPage() {
   const folderCount = extractedFiles.length - fileCount
   return (
     <div className="space-y-4">
-      <Card className="shadow-none">
+      <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
           <div className="space-y-2">
             <h2 className="text-lg font-semibold">
@@ -203,7 +203,7 @@ function ExtractPage() {
         </CardContent>
       </Card>
       {extractedFiles.length > 0 && (
-        <Card className="shadow-none">
+        <Card>
           <CardContent className="space-y-4 p-4 sm:p-6">
             <div className="space-y-1">
               <h2 className="text-lg font-semibold">

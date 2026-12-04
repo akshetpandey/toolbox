@@ -79,7 +79,7 @@ function PDFToImagesRoute() {
           </Label>
           <select
             id="pdf-image-format"
-            className="min-h-11 w-full rounded-md border bg-background px-3"
+            className="select-field w-full"
             value={format}
             onChange={(event) => setFormat(event.target.value as 'jpg' | 'png')}
           >
@@ -93,7 +93,7 @@ function PDFToImagesRoute() {
           </Label>
           <select
             id="pdf-image-resolution"
-            className="min-h-11 w-full rounded-md border bg-background px-3"
+            className="select-field w-full"
             value={scale}
             onChange={(event) => setScale(Number(event.target.value))}
           >

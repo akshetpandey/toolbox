@@ -97,7 +97,7 @@ export function PDFAction({
 
   return (
     <>
-      <Card className="shadow-none">
+      <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
           <fieldset className="min-w-0 space-y-4" disabled={isProcessing}>
             {children}

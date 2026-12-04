@@ -14,7 +14,7 @@ import {
   invalidateWorkspaceState,
   useWorkspaceState,
 } from '@/hooks/useWorkspaceState'
-import { generateQRCode, type QRSettings } from '@/lib/qr'
+import { generateQRCode, qrPayload, type QRSettings } from '@/lib/qr'
 import { downloadBlob } from '@/lib/shared'
 
 export const Route = createFileRoute('/utilities/qr')({ component: QRCodePage })
@@ -39,15 +39,44 @@ function QRCodePage() {
   const { isProcessing } = useProcessing()
   const begin = useFileOperation(undefined)
   const { result, setResult } = useToolResult(JSON.stringify(settings), 'qr')
+  // Check the content as people type so mistakes show before downloading.
+  let problem: MessageText = ''
+  try {
+    qrPayload(settings)
+  } catch (cause) {
+    problem = messageFromError(cause, message('utilitiesQrTheQRCodeCouldNotBe'))
+  }
+  const started =
+    settings.type === 'wifi'
+      ? Boolean(settings.ssid || settings.password)
+      : Boolean(settings.content.trim())
+  // A live preview updates shortly after each change.
+  const invalid = Boolean(problem)
   useEffect(() => {
-    if (!result) {
+    if (invalid) {
       setPreview(null)
       return
     }
-    const url = URL.createObjectURL(result.blob)
-    setPreview({ blob: result.blob, url })
-    return () => URL.revokeObjectURL(url)
-  }, [result])
+    let url = ''
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void generateQRCode({ ...settings, format: 'svg' }).then(
+        (blob) => {
+          if (cancelled) return
+          url = URL.createObjectURL(blob)
+          setPreview({ blob, url })
+        },
+        () => {
+          if (!cancelled) setPreview(null)
+        },
+      )
+    }, 200)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [settings, invalid])
 
   function change(update: Partial<QRSettings>) {
     setError('')
@@ -81,7 +110,7 @@ function QRCodePage() {
 
   return (
     <>
-      <Card className="shadow-none">
+      <Card>
         <CardContent className="grid gap-6 p-4 sm:p-6 md:grid-cols-2">
           <fieldset disabled={isProcessing} className="min-w-0 space-y-4">
             <legend className="mb-4 text-lg font-semibold">
@@ -91,7 +120,7 @@ function QRCodePage() {
               <Label htmlFor="qr-type">{t('utilitiesQrCodeType')}</Label>
               <select
                 id="qr-type"
-                className="min-h-11 w-full rounded-md border bg-background px-3"
+                className="select-field w-full"
                 value={settings.type}
                 onChange={(event) =>
                   change({ type: event.target.value as QRSettings['type'] })
@@ -122,7 +151,7 @@ function QRCodePage() {
                   </Label>
                   <select
                     id="qr-security"
-                    className="min-h-11 w-full rounded-md border bg-background px-3"
+                    className="select-field w-full"
                     value={settings.security}
                     onChange={(event) =>
                       change({
@@ -186,7 +215,7 @@ function QRCodePage() {
                       ? 'https://example.com'
                       : t('utilitiesQrEnterYourText')
                   }
-                  className="w-full rounded-md border bg-background p-3 text-base"
+                  className="w-full rounded-lg border border-input bg-card p-3 text-base shadow-card"
                   value={settings.content}
                   onChange={(event) => change({ content: event.target.value })}
                 />
@@ -198,7 +227,7 @@ function QRCodePage() {
               </Label>
               <select
                 id="qr-format"
-                className="min-h-11 w-full rounded-md border bg-background px-3"
+                className="select-field w-full"
                 value={settings.format}
                 onChange={(event) =>
                   change({ format: event.target.value as QRSettings['format'] })
@@ -223,17 +252,21 @@ function QRCodePage() {
               {t('utilitiesQrGenerateAndDownloadQRCode')}
             </Button>
           </fieldset>
-          <div className="flex min-h-56 min-w-0 items-center justify-center rounded-lg border bg-muted/30 p-4">
-            {result && preview?.blob === result.blob ? (
+          <div className="flex min-h-56 min-w-0 flex-col items-center justify-center gap-3 rounded-lg border bg-muted/40 p-4 md:sticky md:top-4 md:self-start">
+            {preview ? (
               <img
                 src={preview.url}
                 alt={t('utilitiesQrGeneratedQRCode')}
-                className="aspect-square w-full max-w-80 bg-white"
+                className="aspect-square w-full max-w-72 rounded-md bg-white shadow-card"
               />
             ) : (
-              <p className="max-w-xs text-center text-sm text-muted-foreground">
-                {t('utilitiesQrYourQRCodePreviewWillAppear')}
-              </p>
+              <div className="flex aspect-square w-full max-w-72 items-center justify-center rounded-md border-2 border-dashed border-border p-6">
+                <p className="text-center text-sm text-muted-foreground">
+                  {started && problem
+                    ? renderMessage(t, problem)
+                    : t('utilitiesQrYourQRCodePreviewWillAppear')}
+                </p>
+              </div>
             )}
           </div>
         </CardContent>

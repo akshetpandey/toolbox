@@ -4,7 +4,7 @@ import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTran
 import { createFileRoute } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { arrayMove } from '@dnd-kit/sortable'
-import { ArrowDown, ArrowUp, RotateCw, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, RotateCw, Trash2, Undo2 } from 'lucide-react'
 import { PDFAction, usePDFSource } from '@/components/PDFAction'
 import {
   PDFPageThumbnail,
@@ -12,6 +12,7 @@ import {
 } from '@/components/PDFPageThumbnail'
 import { Button } from '@/components/ui/button'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
+import { useUnsavedEdits } from '@/hooks/useUnsavedEdits'
 import { organizePDF, pdfBaseName, type PDFPageEdit } from '@/lib/pdf-edit'
 
 export const Route = createFileRoute('/pdfs/organize')({
@@ -35,6 +36,7 @@ function PDFOrganizeRoute() {
     [count],
   )
   const pages = edits ?? initial
+  useUnsavedEdits(edits !== null)
   return (
     <PDFAction
       file={file}
@@ -78,25 +80,31 @@ function PDFOrganizeRoute() {
       {pages.length > 0 && (
         <ol
           aria-label={t('pdfsOrganizeOutputPageOrder')}
-          className="max-h-[min(26rem,48dvh)] space-y-2 overflow-y-auto sm:max-h-[min(30rem,55dvh)]"
+          className="grid max-h-[min(26rem,48dvh)] gap-2 overflow-y-auto p-0.5 sm:max-h-[min(40rem,70dvh)] sm:grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] sm:gap-3"
         >
           {pages.map(({ index, rotation }, position) => (
             <li
               key={index}
-              className="flex items-center gap-3 rounded-md border p-2"
+              className="flex min-w-0 items-center gap-3 rounded-lg border bg-card p-2 shadow-card sm:flex-col sm:items-stretch sm:gap-2"
             >
-              <PDFPageThumbnail
-                index={index}
-                rotation={rotation}
-                watch={watchThumbnail}
-              />
-              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2">
-                <span className="text-sm font-medium">
+              <div className="relative shrink-0">
+                <PDFPageThumbnail
+                  index={index}
+                  rotation={rotation}
+                  watch={watchThumbnail}
+                  className="sm:aspect-[4/5] sm:size-auto sm:w-full sm:p-3"
+                />
+                <span className="absolute start-1 top-1 inline-flex min-w-6 items-center justify-center rounded-full bg-foreground/80 px-1.5 text-xs font-semibold text-background tabular-nums">
+                  {position + 1}
+                </span>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 sm:flex-col sm:items-stretch">
+                <span className="text-sm font-medium sm:px-1 sm:text-center">
                   {t('pdfsOrganizePage') + ' '}
                   {index + 1}
                   {rotation ? ` · +${rotation}°` : ''}
                 </span>
-                <div className="flex max-w-full flex-wrap">
+                <div className="flex max-w-full flex-wrap sm:justify-between">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -109,7 +117,10 @@ function PDFOrganizeRoute() {
                       setEdits(arrayMove(pages, position, position - 1))
                     }
                   >
-                    <ArrowUp aria-hidden="true" />
+                    <ArrowUp
+                      aria-hidden="true"
+                      className="sm:-rotate-90 sm:rtl:rotate-90"
+                    />
                   </Button>
                   <Button
                     variant="ghost"
@@ -123,7 +134,10 @@ function PDFOrganizeRoute() {
                       setEdits(arrayMove(pages, position, position + 1))
                     }
                   >
-                    <ArrowDown aria-hidden="true" />
+                    <ArrowDown
+                      aria-hidden="true"
+                      className="sm:-rotate-90 sm:rtl:rotate-90"
+                    />
                   </Button>
                   <Button
                     variant="ghost"
@@ -147,7 +161,7 @@ function PDFOrganizeRoute() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="size-11 text-destructive"
+                    className="size-11 text-muted-foreground hover:text-destructive"
                     aria-label={t('pdfsOrganizeRemovePage', {
                       number: index + 1,
                     })}
@@ -165,7 +179,12 @@ function PDFOrganizeRoute() {
         </ol>
       )}
       {edits && (
-        <Button variant="outline" onClick={() => setEdits(null)}>
+        <Button
+          variant="ghost"
+          className="self-start"
+          onClick={() => setEdits(null)}
+        >
+          <Undo2 aria-hidden="true" />
           {t('pdfsOrganizeResetPageChanges')}
         </Button>
       )}

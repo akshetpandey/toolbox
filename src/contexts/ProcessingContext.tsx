@@ -1,4 +1,10 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react'
 
 interface ProcessingContextType {
   isProcessing: boolean
@@ -16,6 +22,16 @@ export function ProcessingProvider({ children }: { children: ReactNode }) {
   const [processingMessage, setProcessingMessage] = useState<
     string | undefined
   >()
+  useEffect(() => {
+    if (!isProcessing) return
+    // Closing or reloading the tab would discard work that is still running.
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [isProcessing])
 
   return (
     <ProcessingContext.Provider

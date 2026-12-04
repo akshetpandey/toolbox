@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { ToolSidebar } from '@/components/ToolSidebar'
+import { canDropOnPage } from '@/lib/pageDrop'
 import { PageHead } from '@/components/PageHead'
 import { isToolboxPagePath } from '@/lib/toolPaths'
 import { getHomePage, getNotFoundPage } from '@/lib/seo'
@@ -42,6 +43,24 @@ function RootDocument() {
   const toolPage = path !== '/' && isToolboxPagePath(path)
   const previousPath = useRef(pathname)
   useEffect(() => {
+    // A file dropped outside an upload card would make the browser leave
+    // Toolbox to open it, discarding the current workspace.
+    const guard = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes('Files')) return
+      if ((event.target as Element | null)?.closest?.('input[type=file]'))
+        return
+      event.preventDefault()
+      if (event.type === 'dragover' && !canDropOnPage())
+        event.dataTransfer.dropEffect = 'none'
+    }
+    window.addEventListener('dragover', guard)
+    window.addEventListener('drop', guard)
+    return () => {
+      window.removeEventListener('dragover', guard)
+      window.removeEventListener('drop', guard)
+    }
+  }, [])
+  useEffect(() => {
     if (previousPath.current === pathname) return
     previousPath.current = pathname
     // Wait for a mobile dialog to close before moving focus into the new task.
@@ -71,7 +90,7 @@ function RootDocument() {
           <main
             id="main-content"
             tabIndex={-1}
-            className="min-w-0 flex-1 overflow-hidden pt-16 outline-none xl:pt-0"
+            className="min-w-0 flex-1 overflow-hidden pt-14 outline-none xl:pt-0"
           >
             <Outlet />
           </main>

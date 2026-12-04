@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { PDFAction, usePDFSource } from '@/components/PDFAction'
 import { Button, Input, Label } from '@/components/ui'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
+import { useUnsavedEdits } from '@/hooks/useUnsavedEdits'
 import { canvasBlob, pdfBaseName } from '@/lib/pdf-edit'
 import {
   openBrowserPDF,
@@ -110,6 +111,7 @@ function PDFRedactRoute() {
     [],
   )
   const [draft, setDraft] = useState<PDFRedaction | null>(null)
+  useUnsavedEdits(areas.length > 0)
   const gesture = useRef<{ pointer: number; start: Point } | null>(null)
   const { url, error } = usePagePreview(count ? file : undefined, page)
   const [coordinates, setCoordinates] = useState({
@@ -195,7 +197,7 @@ function PDFRedactRoute() {
               <Label htmlFor="pdf-redact-page">{t('pdfsRedactPage')}</Label>
               <select
                 id="pdf-redact-page"
-                className="min-h-11 rounded-md border bg-background px-3"
+                className="select-field"
                 value={page}
                 onChange={(event) => moveTo(Number(event.target.value))}
               >

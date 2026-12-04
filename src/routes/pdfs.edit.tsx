@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui'
 import { useProcessing } from '@/contexts/ProcessingContext'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
+import { useUnsavedEdits } from '@/hooks/useUnsavedEdits'
 import { canvasBlob, pdfBaseName } from '@/lib/pdf-edit'
 import {
   editPDF,
@@ -36,7 +37,7 @@ const defaultMark = {
   height: '5',
   fontSize: '16',
 }
-const selectClass = 'min-h-11 w-full rounded-md border bg-background px-3'
+const selectClass = 'select-field w-full'
 
 function PDFEditorPage() {
   const t = useTranslator()
@@ -59,6 +60,7 @@ function PDFEditorPage() {
     'pdfs.edit.editor.draft',
     defaultMark,
   )
+  useUnsavedEdits(marks.length > 0 || Object.keys(values).length > 0)
   const [model, setModel] = useState<{
     file: File
     data: Awaited<ReturnType<typeof readPDFForm>>
@@ -276,7 +278,7 @@ function PDFEditorPage() {
                       <textarea
                         id={id}
                         rows={3}
-                        className="w-full rounded-md border bg-background p-3 text-base"
+                        className="w-full rounded-lg border border-input bg-card p-3 text-base shadow-card"
                         disabled={field.readOnly}
                         maxLength={field.maxLength}
                         value={String(value)}

@@ -166,7 +166,7 @@ function BatchImages() {
               </Label>
               <select
                 id="batch-action"
-                className="h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+                className="select-field w-full"
                 value={options.mode}
                 onChange={(event) => update({ mode: event.target.value })}
               >
@@ -183,7 +183,7 @@ function BatchImages() {
                 </Label>
                 <select
                   id="batch-format"
-                  className="h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+                  className="select-field w-full"
                   value={options.format}
                   onChange={(event) => update({ format: event.target.value })}
                 >
