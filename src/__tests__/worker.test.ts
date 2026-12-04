@@ -44,6 +44,7 @@ test.each([
   ['GET', '/assets/app-A1b2c3D4.js', 200, 'export {}'],
   ['HEAD', '/assets/app-A1b2c3D4.css', 200, null],
   ['GET', '/assets/app-A1b2c3D4.js.map', 304, null],
+  ['HEAD', '/assets/pdf-engines-A1b2c3D4/pdfjs/wasm/jbig2.wasm', 200, null],
 ])(
   'caches %s %s with status %i for a year',
   async (method, path, status, body) => {

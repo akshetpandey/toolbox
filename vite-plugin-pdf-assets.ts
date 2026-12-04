@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
@@ -48,8 +49,35 @@ export function pdfAssetsPlugin(): Plugin {
     resolve(english, '4.0.0_best_int/eng.traineddata.gz'),
   )
 
+  let buildDirectory: string
+  const buildAssets = new Map<string, Buffer>()
+
   return {
     name: 'toolbox-pdf-engines',
+    config(_config, { command }) {
+      if (command !== 'build') return
+
+      // Both engines request sidecars by filename. Version the directory so
+      // those relative URLs stay valid and every file can be cached together.
+      const hash = createHash('sha256')
+      for (const [pathname, file] of [...assets].sort(([left], [right]) =>
+        left.localeCompare(right, 'en'),
+      )) {
+        const source = readFileSync(file)
+        const logicalName = pathname.slice(1)
+        hash.update(logicalName).update('\0')
+        hash.update(createHash('sha256').update(source).digest())
+        buildAssets.set(logicalName, source)
+      }
+      buildDirectory = `assets/${root}-${hash.digest('base64url').slice(0, 8)}`
+      return {
+        define: {
+          'import.meta.env.TOOLBOX_PDF_ASSETS': JSON.stringify(
+            `/${buildDirectory}/`,
+          ),
+        },
+      }
+    },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next()
@@ -77,11 +105,12 @@ export function pdfAssetsPlugin(): Plugin {
       })
     },
     generateBundle() {
-      for (const [pathname, file] of assets) {
+      for (const [name, source] of buildAssets) {
         this.emitFile({
           type: 'asset',
-          fileName: pathname.slice(1),
-          source: readFileSync(file),
+          name,
+          fileName: `${buildDirectory}/${name.slice(root.length + 1)}`,
+          source,
         })
       }
     },

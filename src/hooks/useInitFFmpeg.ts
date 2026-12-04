@@ -4,6 +4,9 @@ import { messageFromError } from '@/i18n/MessageError'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { useState, useCallback } from 'react'
 import type { FFmpeg } from '@ffmpeg/ffmpeg'
+import ffmpegCoreUrl from '@ffmpeg/core-mt?url'
+import ffmpegWasmUrl from '@ffmpeg/core-mt/wasm?url'
+import ffmpegWorkerUrl from '@ffmpeg/core-mt/worker?url&no-inline'
 
 interface UseInitFFmpegReturn {
   ffmpeg: FFmpeg | null
@@ -18,6 +21,13 @@ let initializationPromise: Promise<void> | null = null
 let ffmpegInstance: FFmpeg | null = null
 let isInitialized = false
 let progressCallback: ((progress: number) => void) | null = null
+const coreUrls = import.meta.env.DEV
+  ? {
+      script: '/ffmpeg-core/ffmpeg-core.js',
+      wasm: '/ffmpeg-core/ffmpeg-core.wasm',
+      worker: '/ffmpeg-core/ffmpeg-core.worker.js',
+    }
+  : { script: ffmpegCoreUrl, wasm: ffmpegWasmUrl, worker: ffmpegWorkerUrl }
 let coreAssets: Promise<{
   coreURL: string
   wasmURL: string
@@ -39,23 +49,12 @@ async function loadFFmpegModules() {
 }
 
 export async function loadFFmpeg(ffmpeg: FFmpeg, signal?: AbortSignal) {
-  // Load WASM files from the local @ffmpeg/core-mt package.
-  // Files are served by the ffmpegCorePlugin (see vite-plugin-ffmpeg-core.ts)
-  // which serves raw files from node_modules in dev and emits them as assets
-  // in production builds. Using toBlobURL to create same-origin blob URLs
-  // required for COEP/SharedArrayBuffer compatibility.
-  const baseURL = '/ffmpeg-core'
+  // Blob URLs keep the core and worker same-origin under cross-origin isolation.
   coreAssets ??= loadFFmpegModules()
     .then(async ({ toBlobURL }) => ({
-      coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-      wasmURL: await toBlobURL(
-        `${baseURL}/ffmpeg-core.wasm`,
-        'application/wasm',
-      ),
-      workerURL: await toBlobURL(
-        `${baseURL}/ffmpeg-core.worker.js`,
-        'text/javascript',
-      ),
+      coreURL: await toBlobURL(coreUrls.script, 'text/javascript'),
+      wasmURL: await toBlobURL(coreUrls.wasm, 'application/wasm'),
+      workerURL: await toBlobURL(coreUrls.worker, 'text/javascript'),
     }))
     .catch((error: unknown) => {
       coreAssets = null

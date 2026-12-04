@@ -1,5 +1,6 @@
 import { MessageError } from '@/i18n/MessageError'
 import type { PDFDocument, PDFPage } from 'pdf-lib'
+import { pdfAssetsBase } from './pdf-asset-paths'
 import { loadEditablePDF, savePDF } from './pdf-edit'
 
 export type PDFFieldValue = string | boolean | string[]
@@ -85,7 +86,7 @@ export async function readPDFForm(file: Blob) {
 let fontBytes: Promise<ArrayBuffer> | undefined
 function loadEditorFont() {
   fontBytes ??= fetch(
-    '/pdf-engines/pdfjs/standard_fonts/LiberationSans-Regular.ttf',
+    `${pdfAssetsBase}pdfjs/standard_fonts/LiberationSans-Regular.ttf`,
   )
     .then((response) => {
       if (!response.ok) throw new MessageError('pdfEditorThePDFFontCouldNotBe')

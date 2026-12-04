@@ -113,7 +113,7 @@ src/
 
 **WASM Lazy Loading Pattern**: Heavy WASM libraries use a singleton pattern with module-level promises to prevent duplicate initialization:
 
-- `useInitFFmpeg` hook - loads local FFmpeg assets with progress callback; `vite-plugin-ffmpeg-core.ts` serves and emits the multi-threaded core files
+- `useInitFFmpeg` hook - loads local FFmpeg assets with a progress callback; Vite emits the multi-threaded core files with hashed URLs
 - `vite-plugin-pandoc-wasm.ts` keeps Pandoc's WASM import as an asset URL for its browser WASI shim under Vite 8.3+
 - `vite-plugin-wasm-preview.ts` supplies gzip headers for precompressed WASM assets in Vite preview
 - `imagemagick.ts` - initializes ImageMagick on the first operation that needs it

@@ -6,36 +6,18 @@
  * Run with: pnpm vitest --config vitest.browser.config.ts
  */
 import { describe, test, expect, beforeAll, afterAll } from 'vitest'
+import { loadFFmpeg } from '@/hooks/useInitFFmpeg'
 import { FFmpegProcessor, type VideoFile } from '../ffmpeg'
 import { convertAudio, joinAudio, joinVideos } from '../media'
 
 // ─── FFmpeg Setup ───────────────────────────────────────────────────────────
 
-let FFmpeg: typeof import('@ffmpeg/ffmpeg').FFmpeg
-let toBlobURL: typeof import('@ffmpeg/util').toBlobURL
-let ffmpeg: InstanceType<typeof import('@ffmpeg/ffmpeg').FFmpeg>
+let ffmpeg: import('@ffmpeg/ffmpeg').FFmpeg
 
 beforeAll(async () => {
-  const [ffmpegMod, utilMod] = await Promise.all([
-    import('@ffmpeg/ffmpeg'),
-    import('@ffmpeg/util'),
-  ])
-  FFmpeg = ffmpegMod.FFmpeg
-  toBlobURL = utilMod.toBlobURL
-
+  const { FFmpeg } = await import('@ffmpeg/ffmpeg')
   ffmpeg = new FFmpeg()
-
-  // Load WASM files from the local @ffmpeg/core-mt package.
-  // Served by the ffmpegCorePlugin in vitest.browser.config.ts.
-  const baseURL = '/ffmpeg-core'
-  await ffmpeg.load({
-    coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-    wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
-    workerURL: await toBlobURL(
-      `${baseURL}/ffmpeg-core.worker.js`,
-      'text/javascript',
-    ),
-  })
+  await loadFFmpeg(ffmpeg)
 }, 120_000)
 
 afterAll(() => {

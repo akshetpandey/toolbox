@@ -1,8 +1,9 @@
 import { MessageError } from '@/i18n/MessageError'
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
+import { pdfAssetsBase } from './pdf-asset-paths'
 import { canvasBlob, zipPDFResults } from './pdf-edit'
 
-const assetBase = '/pdf-engines/pdfjs/'
+const assetBase = `${pdfAssetsBase}pdfjs/`
 export const PDF_REDACTION_SCALE = 2.5
 
 export async function openBrowserPDF(file: Blob): Promise<PDFDocumentProxy> {

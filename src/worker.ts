@@ -21,8 +21,8 @@ const canonicalPaths = new Map<string, string>([
   ...Object.entries(categoryRedirects),
 ])
 
-// Vite appends an eight-character content hash before the extension.
-const fingerprintedAssetPath = /^\/assets\/[^/]+-[\w-]{8}(?:\.[^/.]+)+$/
+// Assets can carry the content hash in their filename or enclosing directory.
+const fingerprintedAssetPath = /^\/assets\/[^/]+-[\w-]{8}(?:\/|(?:\.[^/.]+)+$)/
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
