@@ -8,7 +8,7 @@ import { useWorkspaceState } from '@/hooks/useWorkspaceState'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { ChoiceCards } from '@/components/ui/choice-cards'
 import { Loader2 } from 'lucide-react'
 import { type ImageConvertOptions } from '@/lib/imagemagick'
 import { isHeifImage } from '@/lib/imageFiles'
@@ -35,6 +35,10 @@ function ConvertPage() {
     selectedFile?.file,
     'images.convert',
   )
+  const sourceFormat = /^image\/(png|webp|jpe?g)$/u
+    .exec(selectedFile?.type ?? '')?.[1]
+    ?.replace('jpeg', 'jpg')
+  const sameFormat = sourceFormat === targetFormat
   const changeFormat = (format: string) => {
     setTargetFormat(format)
     clearResult()
@@ -103,67 +107,35 @@ function ConvertPage() {
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardContent className="p-4 sm:p-6 flex flex-col gap-5">
-          <div className="flex flex-col gap-3">
-            <Label className="text-sm font-medium">
-              {t('imagesConvertTargetFormat')}
-            </Label>
-            <div className="flex flex-col gap-2">
-              <div className="flex min-h-11 items-center space-x-2">
-                <input
-                  type="radio"
-                  disabled={isProcessing}
-                  id="webp"
-                  name="format"
-                  value="webp"
-                  checked={targetFormat === 'webp'}
-                  onChange={(e) => changeFormat(e.target.value)}
-                  className="w-4 h-4 text-primary border-border/50"
-                />
-                <Label
-                  htmlFor="webp"
-                  className="text-sm font-normal cursor-pointer"
-                >
-                  {t('imagesConvertWebPRecommended')}
-                </Label>
-              </div>
-              <div className="flex min-h-11 items-center space-x-2">
-                <input
-                  type="radio"
-                  disabled={isProcessing}
-                  id="png"
-                  name="format"
-                  value="png"
-                  checked={targetFormat === 'png'}
-                  onChange={(e) => changeFormat(e.target.value)}
-                  className="w-4 h-4 text-primary border-border/50"
-                />
-                <Label
-                  htmlFor="png"
-                  className="text-sm font-normal cursor-pointer"
-                >
-                  {t('imagesConvertPNGLossless')}
-                </Label>
-              </div>
-              <div className="flex min-h-11 items-center space-x-2">
-                <input
-                  type="radio"
-                  disabled={isProcessing}
-                  id="jpg"
-                  name="format"
-                  value="jpg"
-                  checked={targetFormat === 'jpg'}
-                  onChange={(e) => changeFormat(e.target.value)}
-                  className="w-4 h-4 text-primary border-border/50"
-                />
-                <Label
-                  htmlFor="jpg"
-                  className="text-sm font-normal cursor-pointer"
-                >
-                  {t('imagesConvertJPGCompressed')}
-                </Label>
-              </div>
-            </div>
-          </div>
+          <ChoiceCards
+            legend={t('imagesConvertTargetFormat')}
+            name="format"
+            value={targetFormat}
+            disabled={isProcessing}
+            onChange={changeFormat}
+            options={[
+              {
+                value: 'webp',
+                label: t('imagesConvertWebPRecommended'),
+                description: t('imagesConvertWebPDescription'),
+              },
+              {
+                value: 'png',
+                label: t('imagesConvertPNGLossless'),
+                description: t('imagesConvertPNGDescription'),
+              },
+              {
+                value: 'jpg',
+                label: t('imagesConvertJPGCompressed'),
+                description: t('imagesConvertJPGDescription'),
+              },
+            ]}
+          />
+          {sameFormat && (
+            <p className="rounded-lg bg-warning-soft px-3.5 py-2.5 text-sm text-warning">
+              {t('imagesConvertAlreadyInThisFormat')}
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
             {t('imagesConvertConvertsTheFirstFrameOfAnimated')}
           </p>

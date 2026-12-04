@@ -47,7 +47,10 @@ import {
   Images,
   Eraser,
   ScanText,
+  X,
 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 function invalidateImageWork() {
   invalidateWorkspaceState(['images.', 'result.images.'], {
@@ -311,15 +314,21 @@ function ImageToolsLayout() {
     invalidateImageWork()
   }, [selection, setSelectedFiles, setMetadata, setExifMetadata])
 
-  const replaceBatchFiles = (files: File[]) => {
+  // Adding or removing images keeps the chosen settings; only clearing the
+  // batch starts over.
+  const replaceBatchFiles = (files: File[], { keepOptions = true } = {}) => {
     setBatchFiles(files)
-    invalidateWorkspaceState(['imageBatch.options', 'result.imageBatch.'])
+    invalidateWorkspaceState([
+      'imageBatch.failed',
+      'result.imageBatch.',
+      ...(keepOptions ? [] : ['imageBatch.options']),
+    ])
   }
 
   const contextValue: ImageToolsContextType = {
     selectedFile: selectedFiles[0] || null,
     batchFiles,
-    clearBatchFiles: () => replaceBatchFiles([]),
+    clearBatchFiles: () => replaceBatchFiles([], { keepOptions: false }),
     metadata,
     exifMetadata,
     isExtractingExif,
@@ -329,6 +338,7 @@ function ImageToolsLayout() {
     clearSelectedFile,
   }
 
+  const largePreview = !['crop', 'redact'].includes(activeTab.value)
   const imageFileUpload = isBatch ? (
     <FileUpload
       selectedFiles={batchFiles.map(({ name, size }) => ({ name, size }))}
@@ -339,20 +349,65 @@ function ImageToolsLayout() {
           return
         }
         setBatchSelectionError(null)
-        replaceBatchFiles(selected)
+        // Adding never discards earlier picks, and the same file is not
+        // queued twice.
+        const key = (file: File) =>
+          `${file.name}:${file.size}:${file.lastModified}`
+        const existing = new Set(batchFiles.map(key))
+        replaceBatchFiles([
+          ...batchFiles,
+          ...selected.filter((file) => !existing.has(key(file))),
+        ])
       }}
       onClearFiles={() => {
         setBatchSelectionError(null)
-        replaceBatchFiles([])
+        replaceBatchFiles([], { keepOptions: false })
       }}
       disabled={isProcessing}
       acceptedTypes={acceptedImageTypes}
       title={t('imagesDropImagesHere')}
       description={t('imagesApplyTheSameChangesToEvery')}
       supportedFormats={supportedImageFormats}
-      selectedActionLabel={t('imagesChangeFiles')}
+      selectedActionLabel={t('imagesAddMoreImages')}
       multiple
-    />
+    >
+      <ul className="-mx-1 max-h-80 space-y-0.5 overflow-y-auto">
+        {batchFiles.map((file, index) => (
+          <li
+            key={`${file.name}-${file.lastModified}-${index}`}
+            className="flex min-w-0 items-center gap-3 rounded-lg px-1 py-0.5 hover:bg-muted/60"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+              <FileImage aria-hidden="true" className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">
+                {file.name}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {formatFileSize(file.size, t)}
+              </span>
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={isProcessing}
+              aria-label={t('fileUploadRemoveFile', { filename: file.name })}
+              className="shrink-0 text-muted-foreground hover:text-destructive"
+              onClick={() => {
+                setBatchSelectionError(null)
+                replaceBatchFiles(
+                  batchFiles.filter((_, item) => item !== index),
+                )
+              }}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </FileUpload>
   ) : (
     <FileUpload
       selectedFiles={selectedFiles.map((file) => ({
@@ -370,41 +425,57 @@ function ImageToolsLayout() {
       description={t('imagesChooseAnImageFromThisDevice')}
       supportedFormats={supportedImageFormats}
       selectedFileIcon={FileImage}
+      unsavedEditsKey="images."
     >
-      {/* Custom file display for images */}
-      {selectedFiles.length > 0 && (
-        <div className="flex flex-col gap-2">
-          {selectedFiles.map((file) => (
-            <div key={file.name} className="flex min-w-0 items-start gap-3">
-              <div className="shrink-0">
-                <img
-                  src={file.preview}
-                  alt={file.name}
-                  className="h-16 w-16 sm:h-20 sm:w-20 object-contain rounded-lg bg-muted/20"
-                />
-              </div>
-              <div className="min-w-0 flex flex-col gap-1">
-                <p className="font-medium text-foreground break-all text-sm">
-                  {file.name}
-                </p>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                  <span>{formatFileSize(file.size, t)}</span>
-                  {file.dimensions && (
-                    <span>
-                      {t('mediaDimensions', {
-                        dimensions: imageDimensions(
-                          file.dimensions.width,
-                          file.dimensions.height,
-                        ),
-                      })}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+      {/* Phones and tablets keep a compact row. On desktop, tools without
+          their own canvas show a larger preview to confirm the right image. */}
+      {selectedFiles.map((file) => (
+        <div
+          key={file.name}
+          className={cn(
+            'flex min-w-0 items-center gap-3',
+            largePreview && 'xl:flex-col xl:items-stretch',
+          )}
+        >
+          <div
+            className={cn(
+              'flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted ring-1 ring-border ring-inset sm:size-20',
+              largePreview && 'xl:h-auto xl:min-h-32 xl:w-full xl:p-3',
+            )}
+          >
+            <img
+              src={file.preview}
+              alt={file.name}
+              className={cn(
+                'size-full object-contain',
+                largePreview &&
+                  'xl:size-auto xl:max-h-64 xl:max-w-full xl:rounded-sm xl:shadow-sm xl:checkerboard',
+              )}
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="text-sm font-medium break-all text-foreground">
+              {file.name}
+            </p>
+            <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+              <span>{formatFileSize(file.size, t)}</span>
+              {file.dimensions && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {t('mediaDimensions', {
+                      dimensions: imageDimensions(
+                        file.dimensions.width,
+                        file.dimensions.height,
+                      ),
+                    })}
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
         </div>
-      )}
+      ))}
     </FileUpload>
   )
 

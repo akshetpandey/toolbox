@@ -48,8 +48,12 @@ function BatchImages() {
     format: 'jpg',
     width: '1600',
     height: '1600',
-    failed: [] as string[],
   })
+  // Files that could not be processed in the last run.
+  const [failed, setFailed] = useWorkspaceState<string[]>(
+    'imageBatch.failed',
+    [],
+  )
   const [progress, setProgress] = useState<MessageText>('')
   const [error, setError] = useState<MessageText>('')
   const width = Number(options.width)
@@ -62,7 +66,8 @@ function BatchImages() {
     )
 
   const update = (changes: Partial<typeof options>) => {
-    setOptions({ ...options, ...changes, failed: [] })
+    setOptions({ ...options, ...changes })
+    setFailed([])
     setError('')
     clearResult()
   }
@@ -71,11 +76,11 @@ function BatchImages() {
     if (!batchFiles.length || !valid) return
     const operation = beginOperation()
     setError('')
-    setOptions({ ...options, failed: [] })
+    setFailed([])
     clearResult()
     const results = new Map<string, Uint8Array>()
     const usedNames = new Set<string>()
-    const failed: string[] = []
+    const skipped: string[] = []
     try {
       setProgress(message('imagesBatchLoadingImageTools'))
       for (const [index, file] of batchFiles.entries()) {
@@ -115,11 +120,11 @@ function BatchImages() {
             new Uint8Array(await blob.arrayBuffer()),
           )
         } catch {
-          failed.push(file.name)
+          skipped.push(file.name)
         }
       }
       if (!operation.isCurrent()) return
-      setOptions({ ...options, failed })
+      setFailed(skipped)
       if (!results.size) {
         setError(message('imagesBatchNoneOfTheSelectedImagesCould'))
         return
@@ -166,7 +171,7 @@ function BatchImages() {
               </Label>
               <select
                 id="batch-action"
-                className="h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+                className="select-field w-full"
                 value={options.mode}
                 onChange={(event) => update({ mode: event.target.value })}
               >
@@ -183,7 +188,7 @@ function BatchImages() {
                 </Label>
                 <select
                   id="batch-format"
-                  className="h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+                  className="select-field w-full"
                   value={options.format}
                   onChange={(event) => update({ format: event.target.value })}
                 >
@@ -247,17 +252,13 @@ function BatchImages() {
               {renderMessage(t, progress)}
             </p>
           )}
-          {options.failed.length > 0 && (
+          {failed.length > 0 && (
             <details className="text-sm text-muted-foreground">
               <summary>
-                {t(
-                  'imagesBatchImagesCouldNotBeProcessed',
-                  {},
-                  options.failed.length,
-                )}
+                {t('imagesBatchImagesCouldNotBeProcessed', {}, failed.length)}
               </summary>
               <ul className="list-inside list-disc pt-2 break-all">
-                {options.failed.map((name, index) => (
+                {failed.map((name, index) => (
                   <li key={`${index}-${name}`}>{name}</li>
                 ))}
               </ul>

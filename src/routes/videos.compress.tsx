@@ -86,7 +86,7 @@ function VideoCompressComponent() {
             </Label>
             <select
               id="video-compression-mode"
-              className="h-11 w-full rounded-md border bg-background px-3 text-base"
+              className="select-field w-full"
               value={settings.mode}
               disabled={action.busy}
               onChange={(event) => updateSettings({ mode: event.target.value })}
@@ -206,7 +206,7 @@ function VideoCompressComponent() {
                           preset: event.target.value,
                         })
                       }
-                      className="h-11 w-full rounded-md border bg-background px-3 text-base"
+                      className="select-field w-full"
                     >
                       {Object.entries(encodingPresets).map(
                         ([preset, label]) => (

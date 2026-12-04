@@ -311,58 +311,68 @@ export function MediaTool({ mode }: { mode: Mode }) {
           multiple={joining}
         >
           {joining ? (
-            <ol className="space-y-3" aria-label={t('mediaToolPlaybackOrder')}>
+            <ol className="space-y-2" aria-label={t('mediaToolPlaybackOrder')}>
               {files.map(({ id, file }, index) => (
-                <li key={id} className="rounded-md border p-2">
-                  <p className="break-all text-sm font-medium">
-                    {index + 1}. {file.name}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatFileSize(file.size, t)}
-                  </p>
-                  <div className="mt-1 flex flex-wrap">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-11"
-                      aria-label={t('mediaToolMoveFileUp', {
-                        number: index + 1,
-                      })}
-                      disabled={isProcessing || index === 0}
-                      onClick={() => moveFile(index, -1)}
-                    >
-                      <ArrowUp aria-hidden="true" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-11"
-                      aria-label={t('mediaToolMoveFileDown', {
-                        number: index + 1,
-                      })}
-                      disabled={isProcessing || index === files.length - 1}
-                      onClick={() => moveFile(index, 1)}
-                    >
-                      <ArrowDown aria-hidden="true" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-11"
-                      aria-label={t('mediaToolRemoveFile', {
-                        number: index + 1,
-                      })}
-                      disabled={isProcessing}
-                      onClick={() =>
-                        updateFiles(files.filter((entry) => entry.id !== id))
-                      }
-                    >
-                      <X aria-hidden="true" />
-                    </Button>
+                <li
+                  key={id}
+                  className="flex min-w-0 items-start rounded-lg border bg-card p-1 ps-3 shadow-card"
+                >
+                  <div className="min-w-0 flex-1 pt-2.5">
+                    <p className="flex min-w-0 items-start gap-2 text-sm font-medium">
+                      <span className="mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
+                        {index + 1}
+                      </span>
+                      <span className="min-w-0 break-all">{file.name}</span>
+                    </p>
+                    <div className="flex min-w-0 items-center justify-between gap-2">
+                      <p className="ps-7 text-xs text-muted-foreground">
+                        {formatFileSize(file.size, t)}
+                      </p>
+                      <div className="flex shrink-0">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-11 text-muted-foreground"
+                          aria-label={t('mediaToolMoveFileUp', {
+                            number: index + 1,
+                          })}
+                          disabled={isProcessing || index === 0}
+                          onClick={() => moveFile(index, -1)}
+                        >
+                          <ArrowUp aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-11 text-muted-foreground"
+                          aria-label={t('mediaToolMoveFileDown', {
+                            number: index + 1,
+                          })}
+                          disabled={isProcessing || index === files.length - 1}
+                          onClick={() => moveFile(index, 1)}
+                        >
+                          <ArrowDown aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </div>
                   </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
+                    aria-label={t('mediaToolRemoveFile', {
+                      number: index + 1,
+                    })}
+                    disabled={isProcessing}
+                    onClick={() =>
+                      updateFiles(files.filter((entry) => entry.id !== id))
+                    }
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
                 </li>
               ))}
             </ol>
@@ -380,7 +390,7 @@ export function MediaTool({ mode }: { mode: Mode }) {
         />
       }
     >
-      <Card className="shadow-none">
+      <Card>
         <CardContent className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
           <h2 className="text-lg font-semibold">
             {trimming
@@ -450,7 +460,7 @@ export function MediaTool({ mode }: { mode: Mode }) {
               </Label>
               <select
                 id="audio-output-format"
-                className="h-11 w-full rounded-md border bg-background px-3 text-base"
+                className="select-field w-full"
                 value={settings.format}
                 disabled={isProcessing}
                 onChange={(event) =>

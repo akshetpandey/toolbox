@@ -103,32 +103,43 @@ function VideoFileUpload({
           <div className="flex flex-col gap-2">
             {selectedFiles.map((file) => (
               <div key={file.name} className="flex flex-col gap-2">
-                <div className="flex flex-col gap-1">
-                  <p className="font-medium text-foreground truncate text-sm">
-                    {file.name}
-                  </p>
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{formatFileSize(file.size, t)}</span>
-                    {file.dimensions && (
-                      <span>
-                        {t('mediaDimensions', {
-                          dimensions: imageDimensions(
-                            file.dimensions.width,
-                            file.dimensions.height,
-                          ),
-                        })}
-                      </span>
-                    )}
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <FileVideo aria-hidden="true" className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium break-all text-foreground">
+                      {file.name}
+                    </p>
+                    <p className="flex flex-wrap gap-x-1.5 text-sm text-muted-foreground">
+                      <span>{formatFileSize(file.size, t)}</span>
+                      {file.dimensions && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {t('mediaDimensions', {
+                              dimensions: imageDimensions(
+                                file.dimensions.width,
+                                file.dimensions.height,
+                              ),
+                            })}
+                          </span>
+                        </>
+                      )}
+                      {file.duration && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {t('videosDuration') + ' '}
+                            {formatDuration(file.duration)}
+                          </span>
+                        </>
+                      )}
+                    </p>
                   </div>
-                  {file.duration && (
-                    <div className="text-xs text-muted-foreground">
-                      {t('videosDuration') + ' '}
-                      {formatDuration(file.duration)}
-                    </div>
-                  )}
                 </div>
-                <details open={showPreview} className="mt-2">
-                  <summary className="cursor-pointer py-2 text-sm font-medium">
+                <details open={showPreview}>
+                  <summary className="text-sm font-medium">
                     {file.animation
                       ? t('videosPreviewAnimation')
                       : t('videosPreviewVideo')}

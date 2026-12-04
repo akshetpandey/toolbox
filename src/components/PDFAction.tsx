@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input, Label } from '@/components/ui'
 import { downloadBlob } from '@/lib/shared'
+import { useUnsavedEdits } from '@/hooks/useUnsavedEdits'
 
 export type PDFActionTask = (
   signal: AbortSignal,
@@ -37,6 +38,7 @@ export function PDFAction({
   label,
   status,
   disabled = false,
+  unsavedEdits = false,
   onReset,
   run,
   children,
@@ -47,6 +49,8 @@ export function PDFAction({
   label: string
   status?: MessageText
   disabled?: boolean
+  /** Edits under the `name` workspace that a download has not saved yet. */
+  unsavedEdits?: boolean
   onReset: () => void
   run: PDFActionTask
   children?: ReactNode
@@ -58,6 +62,7 @@ export function PDFAction({
   const [progress, setProgress] = useState<MessageText>('')
   const [error, setError] = useState<MessageText>('')
   const { result, setResult } = useToolResult(sourceKey, name)
+  useUnsavedEdits(`${name}.`, unsavedEdits && !result)
 
   useEffect(() => {
     setError('')
@@ -97,7 +102,7 @@ export function PDFAction({
 
   return (
     <>
-      <Card className="shadow-none">
+      <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
           <fieldset className="min-w-0 space-y-4" disabled={isProcessing}>
             {children}

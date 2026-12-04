@@ -148,6 +148,7 @@ function PDFRedactRoute() {
       label={t('pdfsRedactRedactAndDownload')}
       status={message('pdfsRedactPreparingYourRedactedPDF')}
       disabled={areas.length === 0 || !count}
+      unsavedEdits={areas.length > 0}
       onReset={clearFiles}
       run={async (signal, setStatus) => {
         if (!file) throw new MessageError('pdfsRedactChooseAPDFFirst')
@@ -195,7 +196,7 @@ function PDFRedactRoute() {
               <Label htmlFor="pdf-redact-page">{t('pdfsRedactPage')}</Label>
               <select
                 id="pdf-redact-page"
-                className="min-h-11 rounded-md border bg-background px-3"
+                className="select-field"
                 value={page}
                 onChange={(event) => moveTo(Number(event.target.value))}
               >

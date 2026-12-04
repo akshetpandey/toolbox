@@ -84,7 +84,7 @@ function PDFSignRoute() {
           <Label htmlFor="pdf-signature-side">{t('pdfsSignPosition')}</Label>
           <select
             id="pdf-signature-side"
-            className="min-h-11 w-full rounded-md border bg-background px-3"
+            className="select-field w-full"
             value={side}
             onChange={(event) =>
               setSide(event.target.value as 'left' | 'right')

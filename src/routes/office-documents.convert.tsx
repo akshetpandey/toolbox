@@ -148,7 +148,7 @@ function ConvertTool() {
   return (
     <div className="space-y-4">
       {!result && (
-        <Card className="shadow-none">
+        <Card>
           <CardContent className="space-y-4 p-4 sm:p-6">
             {error ? (
               <div role="alert" className="space-y-4">

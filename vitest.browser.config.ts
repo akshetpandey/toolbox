@@ -22,6 +22,7 @@ export default defineConfig({
       'clsx',
       'lucide-react',
       'react',
+      'react-dom',
       'react-dom/client',
       'react/jsx-dev-runtime',
       'tailwind-merge',

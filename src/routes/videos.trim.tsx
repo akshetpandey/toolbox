@@ -62,6 +62,9 @@ function VideoTrimComponent() {
       end: String(Math.min(duration, start + length)),
     })
   }
+  // When the thumbs meet, keep the one with room to move on top: start in the
+  // upper half of the timeline, end in the lower half.
+  const startOnTop = start > duration / 2
   const extension =
     action.selectedFile?.animation?.format ??
     action.selectedFile?.name.split('.').pop() ??
@@ -78,55 +81,79 @@ function VideoTrimComponent() {
           </p>
           {duration > 0 && (
             <div className="space-y-4">
-              <div className="flex flex-wrap justify-between gap-2 text-sm">
-                <span>
-                  {t('videosTrimOriginal') + ' '}
-                  {duration.toFixed(2)} s
-                </span>
-                <span>
-                  {t('videosTrimSelected') + ' '}
-                  {Math.max(0, end - start).toFixed(2)} s
-                </span>
-              </div>
               <div
-                className="space-y-3"
+                role="group"
                 aria-label={t('videosTrimClipTimeline')}
+                className="rounded-lg border border-border bg-muted/40 px-3 pt-2 pb-3"
               >
-                <div className="space-y-1">
-                  <Label htmlFor="trim-start-slider">
-                    {t('videosTrimClipStart')}
-                  </Label>
+                <div
+                  className="relative h-11"
+                  style={{
+                    ['--start' as string]: `${(Math.max(0, start) / duration) * 100}%`,
+                    ['--end' as string]: `${(Math.min(duration, end) / duration) * 100}%`,
+                  }}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 overflow-hidden rounded-full bg-border"
+                  >
+                    <div className="absolute inset-y-0 start-(--start) end-[calc(100%-var(--end))] bg-primary" />
+                  </div>
                   <input
-                    id="trim-start-slider"
                     type="range"
+                    aria-label={t('videosTrimClipStart')}
                     min="0"
-                    max={Math.max(0, end - Math.min(0.01, duration))}
+                    max={duration}
                     step="0.01"
                     value={Math.max(0, start)}
                     disabled={action.busy}
                     onChange={(event) =>
-                      setRange({ ...current, start: event.target.value })
+                      setRange({
+                        ...current,
+                        start: String(
+                          Math.min(
+                            Number(event.target.value),
+                            Math.max(0, end - Math.min(0.01, duration)),
+                          ),
+                        ),
+                      })
                     }
-                    className="w-full accent-primary"
+                    className={`dual-range absolute inset-0 w-full ${startOnTop ? 'z-10' : ''}`}
                   />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="trim-end-slider">
-                    {t('videosTrimClipEnd')}
-                  </Label>
                   <input
-                    id="trim-end-slider"
                     type="range"
-                    min={Math.min(duration, start + Math.min(0.01, duration))}
+                    aria-label={t('videosTrimClipEnd')}
+                    min="0"
                     max={duration}
                     step="0.01"
                     value={Math.min(duration, end)}
                     disabled={action.busy}
                     onChange={(event) =>
-                      setRange({ ...current, end: event.target.value })
+                      setRange({
+                        ...current,
+                        end: String(
+                          Math.max(
+                            Number(event.target.value),
+                            Math.min(
+                              duration,
+                              start + Math.min(0.01, duration),
+                            ),
+                          ),
+                        ),
+                      })
                     }
-                    className="w-full accent-primary"
+                    className="dual-range absolute inset-0 w-full"
                   />
+                </div>
+                <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums">
+                  <span className="text-muted-foreground">
+                    {t('videosTrimOriginal') + ' '}
+                    {duration.toFixed(2)} s
+                  </span>
+                  <span className="font-semibold text-primary">
+                    {t('videosTrimSelected') + ' '}
+                    {Math.max(0, end - start).toFixed(2)} s
+                  </span>
                 </div>
               </div>
             </div>

@@ -45,7 +45,7 @@ function VideoExtractComponent() {
             </Label>
             <select
               id="audio-format"
-              className="h-11 w-full rounded-md border bg-background px-3 text-base"
+              className="select-field w-full"
               value={audioFormat}
               onChange={(event) => setAudioFormat(event.target.value)}
               disabled={action.busy}

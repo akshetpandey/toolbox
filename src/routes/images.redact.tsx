@@ -14,10 +14,12 @@ import {
   type SetStateAction,
 } from 'react'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
+import { useUnsavedEdits } from '@/hooks/useUnsavedEdits'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import {
   Loader2,
   Square,
@@ -244,6 +246,7 @@ function RedactPage() {
     'images.redact',
   )
   const result = redactionSource === selectedFile?.file ? exportedResult : null
+  useUnsavedEdits('images.redact.', redactionAreas.length > 0 && !result)
   const [scaleFactor, setScaleFactor] = useState({ x: 1, y: 1 })
   const [isExporting, setIsExporting] = useState(false)
   const [isStrippingMetadata, setIsStrippingMetadata] = useState(false)
@@ -1224,14 +1227,14 @@ function RedactPage() {
                   {t('imagesRedactBlurText')}
                 </Label>
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <input
+                  <Input
                     id="blur-radius"
                     type="range"
                     min="1"
                     max="50"
                     value={blurRadius}
                     onChange={(e) => setBlurRadius(parseInt(e.target.value))}
-                    className="flex-1 h-2 bg-muted rounded-lg appearance-none cursor-pointer slider"
+                    className="flex-1"
                   />
                   <span className="text-sm text-muted-foreground font-mono min-w-12">
                     {blurRadius}px
@@ -1246,14 +1249,14 @@ function RedactPage() {
                   {t('imagesRedactPixelSize')}
                 </Label>
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <input
+                  <Input
                     id="pixel-size"
                     type="range"
                     min="2"
                     max="50"
                     value={pixelSize}
                     onChange={(e) => setPixelSize(parseInt(e.target.value))}
-                    className="flex-1 h-2 bg-muted rounded-lg appearance-none cursor-pointer slider"
+                    className="flex-1"
                   />
                   <span className="text-sm text-muted-foreground font-mono min-w-12">
                     {pixelSize}px
@@ -1388,7 +1391,7 @@ function RedactPage() {
                     type="number"
                     min={field === 'width' || field === 'height' ? 10 : 0}
                     value={Math.round(redactionAreas[selectedIndex][field])}
-                    className="h-11 min-w-0 w-full rounded-md border bg-background px-3 text-base"
+                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base shadow-card"
                     onChange={(event) => {
                       const value = Number(event.target.value)
                       if (!Number.isFinite(value)) return

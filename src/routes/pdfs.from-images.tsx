@@ -168,7 +168,7 @@ function ImagesToPDFRoute() {
           </Label>
           <select
             id="image-pdf-page-size"
-            className="min-h-11 w-full rounded-md border bg-background px-3"
+            className="select-field w-full"
             value={layout}
             onChange={(event) =>
               setLayout(event.target.value as 'photo' | 'a4' | 'letter')

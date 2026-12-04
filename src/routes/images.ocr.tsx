@@ -92,7 +92,7 @@ function ImageOCRPage() {
 
   return (
     <>
-      <Card className="shadow-none">
+      <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
           <h2 className="text-lg font-semibold">
             {t('imagesOcrRecognizeTextInAnImage')}
@@ -104,7 +104,7 @@ function ImageOCRPage() {
             <img
               src={selectedFile.preview}
               alt={t('imagesOcrImageToRecognize')}
-              className="max-h-72 max-w-full rounded border object-contain"
+              className="max-h-72 max-w-full rounded-lg border object-contain xl:hidden"
             />
           )}
           <div className="flex flex-wrap gap-2">
@@ -143,7 +143,7 @@ function ImageOCRPage() {
                 id="ocr-text"
                 rows={12}
                 disabled={isProcessing}
-                className="w-full rounded-md border bg-background p-3 text-base"
+                className="w-full rounded-lg border border-input bg-card p-3 text-base shadow-card"
                 value={text}
                 onChange={(event) => {
                   setText(event.target.value)

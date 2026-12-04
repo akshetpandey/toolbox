@@ -36,7 +36,7 @@ const defaultMark = {
   height: '5',
   fontSize: '16',
 }
-const selectClass = 'min-h-11 w-full rounded-md border bg-background px-3'
+const selectClass = 'select-field w-full'
 
 function PDFEditorPage() {
   const t = useTranslator()
@@ -207,6 +207,7 @@ function PDFEditorPage() {
       label={t('pdfsEditSaveAndDownloadPDF')}
       onReset={clearFiles}
       disabled={!currentModel || Boolean(loadError)}
+      unsavedEdits={marks.length > 0 || Object.keys(values).length > 0}
       run={async (signal) => {
         if (!file) throw new MessageError('pdfsEditChooseAPDFFirst')
         return {
@@ -276,7 +277,7 @@ function PDFEditorPage() {
                       <textarea
                         id={id}
                         rows={3}
-                        className="w-full rounded-md border bg-background p-3 text-base"
+                        className="w-full rounded-lg border border-input bg-card p-3 text-base shadow-card"
                         disabled={field.readOnly}
                         maxLength={field.maxLength}
                         value={String(value)}

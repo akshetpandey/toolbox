@@ -42,7 +42,7 @@ import {
   GripVertical,
   ArrowUp,
   ArrowDown,
-  Trash2,
+  X,
 } from 'lucide-react'
 import { type PDFFile, isPDFFile, createPDFFile } from '@/lib/pdf'
 import { formatFileSize } from '@/lib/shared'
@@ -80,65 +80,71 @@ function SortableFileItem({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`min-w-0 rounded-lg border bg-background p-3 ${isDragging ? 'opacity-50 ring-2 ring-primary/50' : ''}`}
+      className={`min-w-0 rounded-lg border bg-card p-1 shadow-card ${isDragging ? 'relative z-10 opacity-80 shadow-raised ring-2 ring-primary/50' : ''}`}
       onClick={(event) => event.stopPropagation()}
     >
-      <div className="flex min-w-0 items-start gap-2">
+      <div className="flex min-w-0 items-start">
         <button
           type="button"
           {...attributes}
           {...listeners}
           aria-label={t('pdfsDragToReorder', { filename: file.name })}
           disabled={disabled}
-          className="flex size-11 shrink-0 touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40"
+          className="flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing disabled:opacity-40"
         >
           <GripVertical aria-hidden="true" className="size-4" />
         </button>
-        <div className="min-w-0 flex-1 pt-1">
-          <p className="text-sm font-medium [overflow-wrap:anywhere]">
-            <span className="text-muted-foreground">{index + 1}. </span>
-            {file.name}
+        <div className="min-w-0 flex-1 pt-2.5">
+          <p className="flex min-w-0 items-start gap-2 text-sm font-medium">
+            <span className="mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
+              {index + 1}
+            </span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {file.name}
+            </span>
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {formatFileSize(file.size, t)} ·{' '}
-            {pageCount === undefined
-              ? t('pdfsReadingPages')
-              : pageCount === null
-                ? t('pdfsCouldNotReadPDF')
-                : t('pdfsMergePageCount', undefined, pageCount)}
-          </p>
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <p className="min-w-0 ps-7 text-xs text-muted-foreground">
+              {formatFileSize(file.size, t)} ·{' '}
+              {pageCount === undefined
+                ? t('pdfsReadingPages')
+                : pageCount === null
+                  ? t('pdfsCouldNotReadPDF')
+                  : t('pdfsMergePageCount', undefined, pageCount)}
+            </p>
+            <div className="flex shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11 text-muted-foreground"
+                aria-label={t('pdfsMoveUp', { filename: file.name })}
+                disabled={disabled || index === 0}
+                onClick={() => onMove(-1)}
+              >
+                <ArrowUp aria-hidden="true" className="size-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11 text-muted-foreground"
+                aria-label={t('pdfsMoveDown', { filename: file.name })}
+                disabled={disabled || index === count - 1}
+                onClick={() => onMove(1)}
+              >
+                <ArrowDown aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="mt-2 flex justify-end gap-1">
         <Button
           variant="ghost"
           size="icon"
-          className="size-11"
-          aria-label={t('pdfsMoveUp', { filename: file.name })}
-          disabled={disabled || index === 0}
-          onClick={() => onMove(-1)}
-        >
-          <ArrowUp aria-hidden="true" className="size-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-11"
-          aria-label={t('pdfsMoveDown', { filename: file.name })}
-          disabled={disabled || index === count - 1}
-          onClick={() => onMove(1)}
-        >
-          <ArrowDown aria-hidden="true" className="size-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-11 text-destructive"
+          className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
           aria-label={t('pdfsRemove', { filename: file.name })}
           disabled={disabled}
           onClick={onRemove}
         >
-          <Trash2 aria-hidden="true" className="size-4" />
+          <X aria-hidden="true" className="size-4" />
         </Button>
       </div>
     </li>
@@ -286,6 +292,7 @@ function PDFToolsLayout() {
       supportedFormats={['PDF']}
       selectedFileIcon={File}
       disabled={isProcessing}
+      unsavedEditsKey="pdfs.edit."
     />
   )
   const draggedFile = (id: UniqueIdentifier) =>

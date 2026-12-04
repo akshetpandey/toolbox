@@ -53,7 +53,7 @@ function PDFCompressRoute() {
         <Label htmlFor="pdf-compression-mode">{t('pdfsCompressQuality')}</Label>
         <select
           id="pdf-compression-mode"
-          className="min-h-11 w-full rounded-md border bg-background px-3"
+          className="select-field w-full"
           value={mode}
           onChange={(event) =>
             setMode(event.target.value as PDFCompressionMode)

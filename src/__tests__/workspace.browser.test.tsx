@@ -248,17 +248,28 @@ test.each([
         0,
       )
     }
+    const toolChips = screen.queryByRole('navigation', { name: 'Tool' })
+    if (toolChips && toolChips.getBoundingClientRect().width > 0) {
+      const chips = toolChips.getBoundingClientRect()
+      expect(chips.left, `${title}: tool chips left`).toBeGreaterThanOrEqual(0)
+      expect(chips.right, `${title}: tool chips right`).toBeLessThanOrEqual(
+        width,
+      )
+    }
     for (const button of screen.getAllByRole('button')) {
       const rect = button.getBoundingClientRect()
       if (rect.width === 0 || rect.height === 0) continue
-      expect(
-        rect.left,
-        `${title}: ${button.textContent} left`,
-      ).toBeGreaterThanOrEqual(0)
-      expect(
-        rect.right,
-        `${title}: ${button.textContent} right`,
-      ).toBeLessThanOrEqual(width)
+      // Sibling tool chips scroll sideways inside their own row.
+      if (!button.closest('nav[aria-label="Tool"]')) {
+        expect(
+          rect.left,
+          `${title}: ${button.textContent} left`,
+        ).toBeGreaterThanOrEqual(0)
+        expect(
+          rect.right,
+          `${title}: ${button.textContent} right`,
+        ).toBeLessThanOrEqual(width)
+      }
       expect(
         rect.height,
         `${title}: ${button.textContent} touch height`,
