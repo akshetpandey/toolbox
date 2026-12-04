@@ -2,7 +2,7 @@
   "toolsArchiveCompressDescription": "Bundle files into a ZIP or another archive.",
   "toolsArchiveCompressInstructions": "Bundle multiple files into a ZIP, 7z, or TAR archive. Select GZIP for a compressed TAR.GZ download.",
   "toolsArchiveCompressPageTitle": "Create ZIP, 7z, TAR or TAR.GZ Archives Online",
-  "toolsArchiveExtractInstructions": "Extract files from ZIP, RAR, 7z, TAR, or GZIP archives in your browser. Enter a password if needed, then download the files you want.",
+  "toolsArchiveExtractInstructions": "Open ZIP, RAR, 7z, TAR or GZIP archives in your browser. Enter the password if the archive is protected, then download one file or the full contents.",
   "toolsArchiveExtractPageTitle": "Online Archive Extractor for ZIP, RAR and 7z",
   "toolsAudioConvertDescription": "Save a sound file in a different format.",
   "toolsAudioConvertInstructions": "Convert M4A voice memos or WAV recordings to MP3. Choose MP3, uncompressed WAV, or M4A with AAC audio for the output.",
@@ -42,8 +42,8 @@
   "toolsImageOCRInstructions": "Recognize printed English text in a photo or screenshot. Review, copy, or download the text.",
   "toolsImageOCRPageTitle": "Image to Text Converter for Photos and Screenshots",
   "toolsImageRedactDescription": "Cover private details before sharing.",
-  "toolsImageRedactInstructions": "Redact a photo or screenshot by covering private details with solid boxes. You can also blur or pixelate parts of the image.",
-  "toolsImageRedactPageTitle": "Image Redaction Tool for Photos and Screenshots",
+  "toolsImageRedactInstructions": "Redact a photo or screenshot by drawing solid boxes over private details. Use blur or pixelation for softer effects, then download a copy.",
+  "toolsImageRedactPageTitle": "Redact Photos and Screenshots Online",
   "toolsImageResizeInstructions": "Resize a JPG, PNG, WebP, or GIF by entering a width or height in pixels. Lock the aspect ratio to keep the original proportions.",
   "toolsImageResizePageTitle": "Resize Images Online by Width and Height",
   "toolsPdfCompressDescription": "Reduce PDF file size in your browser.",
@@ -99,6 +99,6 @@
   "toolsVideoMetadataDescription": "Inspect duration, dimensions, and codecs.",
   "toolsVideoMetadataInstructions": "Check video duration, resolution, and codecs. Download a copy with descriptive metadata removed while keeping the video and audio streams.",
   "toolsVideoMetadataPageTitle": "Video Metadata Viewer and Tag Remover",
-  "toolsVideoTrimInstructions": "Set a start and end time to save a clip in its original format.",
-  "toolsVideoTrimPageTitle": "Online Video Trimmer for MP4, MOV and WebM"
+  "toolsVideoTrimInstructions": "Preview your MP4, MOV or WebM video and set the start and end times. Download the trimmed clip in its original format.",
+  "toolsVideoTrimPageTitle": "Online Video Cutter for MP4, MOV and WebM"
 }
