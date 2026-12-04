@@ -2,6 +2,7 @@
  * Cloudflare Worker that serves static assets from dist/.
  *
  * Redirect mixed-case app paths to their canonical URLs.
+ * Cache Vite's fingerprinted assets for one year.
  *
  * WASM files are pre-compressed with gzip during the build step
  * (scripts/compress-wasm.mjs). This worker intercepts those requests
@@ -20,6 +21,9 @@ const canonicalPaths = new Map<string, string>([
   ...Object.entries(categoryRedirects),
 ])
 
+// Vite appends an eight-character content hash before the extension.
+const fingerprintedAssetPath = /^\/assets\/[^/]+-[\w-]{8}(?:\.[^/.]+)+$/
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
@@ -35,24 +39,29 @@ export default {
       }
     }
 
-    const response: Response = await env.ASSETS.fetch(request)
+    const response = await env.ASSETS.fetch(request)
+    const cacheAsset =
+      (response.status === 200 || response.status === 304) &&
+      fingerprintedAssetPath.test(url.pathname)
+    const serveGzippedWasm = url.pathname.endsWith('.wasm') && response.ok
+    if (!cacheAsset && !serveGzippedWasm) return response
 
-    // WASM files are stored pre-gzipped — tell the browser to decompress.
-    if (url.pathname.endsWith('.wasm') && response.ok) {
-      const headers = new Headers(response.headers)
+    const headers = new Headers(response.headers)
+    if (cacheAsset) {
+      // A 304 can refresh the policy of an already cached response.
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+    }
+    if (serveGzippedWasm) {
       headers.set('Content-Encoding', 'gzip')
       headers.set('Content-Type', 'application/wasm')
-
-      return new Response(response.body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers,
-        // @ts-expect-error — Cloudflare Workers API: prevents the runtime
-        // from double-compressing the already-gzipped body.
-        encodeBody: 'manual',
-      })
     }
 
-    return response
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+      // @ts-expect-error — Workers uses this to avoid recompressing gzip files.
+      encodeBody: serveGzippedWasm ? 'manual' : 'automatic',
+    })
   },
 }
