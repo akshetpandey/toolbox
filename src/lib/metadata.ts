@@ -14,14 +14,30 @@ let _WASMagic: typeof WASMagic | null = null
 let _md5: typeof md5 | null = null
 let _sha1: typeof sha1 | null = null
 let _sha256: typeof sha256 | null = null
+let zeroperlWasm: Promise<ArrayBuffer> | undefined
 
-function fetchExifAsset(...[input, init]: unknown[]) {
-  return fetch(
-    typeof input === 'string' && input.endsWith('zeroperl.wasm')
-      ? zeroperlWasmUrl
-      : (input as RequestInfo | URL),
-    init as RequestInit,
-  )
+async function fetchExifAsset(...[input, init]: unknown[]) {
+  if (typeof input !== 'string' || !input.endsWith('zeroperl.wasm'))
+    return fetch(input as RequestInfo | URL, init as RequestInit)
+
+  // ZeroPerl holds its WASM weakly. Keep the bytes for this page so a collected
+  // runtime can read them again, and share any download already in progress.
+  zeroperlWasm ??= fetch(zeroperlWasmUrl, init as RequestInit)
+    .then((response) => {
+      if (!response.ok)
+        throw new Error(
+          `ExifTool WASM download failed (HTTP ${response.status})`,
+        )
+      return response.arrayBuffer()
+    })
+    .catch((error: unknown) => {
+      zeroperlWasm = undefined
+      throw error
+    })
+
+  return new Response(await zeroperlWasm, {
+    headers: { 'Content-Type': 'application/wasm' },
+  })
 }
 
 // Lazy load EXIF tool library
