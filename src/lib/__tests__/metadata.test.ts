@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest'
+import zeroperlWasmUrl from '@/assets/zeroperl.wasm?url'
 import { createTestFile } from './helpers'
 
 // ─── Hoisted mocks (available to vi.mock factories) ─────────────────────────
@@ -159,18 +160,49 @@ describe('extractExifMetadata', () => {
     expect(onProgress).toHaveBeenCalledWith(false)
   })
 
-  test('custom fetch redirects zeroperl.wasm requests', async () => {
+  test('shares a successful WASM download between metadata reads and writes', async () => {
+    const wasmBytes = new Uint8Array([0, 97, 115, 109])
+    const fetchWasm = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(wasmBytes))
+    interface WasmFetchOptions {
+      fetch: (url: string) => Promise<Response>
+    }
+    const readWasm = async (options: WasmFetchOptions) => {
+      const response = await options.fetch('./zeroperl.wasm')
+      expect(response.headers.get('Content-Type')).toBe('application/wasm')
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(wasmBytes)
+    }
     mockParseMetadata.mockImplementation(
-      (_file: unknown, options: { fetch?: unknown }) => {
-        expect(options.fetch).toBeDefined()
-        return Promise.resolve({ success: true, data: [{}] })
+      async (_file, options: WasmFetchOptions) => {
+        await readWasm(options)
+        return { success: true, data: [{ FileName: 'photo.jpg' }] }
+      },
+    )
+    mockWriteMetadata.mockImplementation(
+      async (_file, _tags, options: WasmFetchOptions) => {
+        await readWasm(options)
+        return { success: true, data: new Uint8Array([0xff, 0xd8, 0xff]) }
       },
     )
 
     const file = createTestFile('photo.jpg', 'data', 'image/jpeg')
-    await extractExifMetadata(file)
-
-    expect(mockParseMetadata).toHaveBeenCalled()
+    vi.stubGlobal('fetch', fetchWasm)
+    try {
+      await expect(stripFileMetadata(file)).rejects.toThrow('HTTP 503')
+      const [metadata, stripped] = await Promise.all([
+        extractExifMetadata(file),
+        stripFileMetadata(file),
+      ])
+      expect(metadata).toEqual({ FileName: 'photo.jpg' })
+      expect(stripped.size).toBe(3)
+      await stripFileMetadata(file)
+      expect(fetchWasm).toHaveBeenCalledTimes(2)
+      expect(fetchWasm).toHaveBeenLastCalledWith(zeroperlWasmUrl, undefined)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

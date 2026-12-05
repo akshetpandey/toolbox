@@ -11,10 +11,11 @@ export async function checkToolBundles(browser, origin) {
   )
   const engines = new Set(Object.values(manifest).flat())
   assert(Object.values(manifest).every((assets) => assets.length > 0))
-  const ffmpegWasm = /^assets\/ffmpeg-core-[\w-]{8}\.wasm$/u
+  const onDemandWasm =
+    /^assets\/(?:ffmpeg-core|pandoc|typst_ts_web_compiler_bg|zeroperl)-[\w-]{8}\.wasm$/u
   assert(
-    ![...engines].some((asset) => ffmpegWasm.test(asset)),
-    'FFmpeg WASM should be fetched only when the engine starts',
+    ![...engines].some((asset) => onDemandWasm.test(asset)),
+    'Large WASM modules should be fetched only when their engines start',
   )
 
   const context = await browser.newContext()
@@ -135,7 +136,7 @@ export async function checkToolBundles(browser, origin) {
       [],
     )
     assert(
-      !requested.some((asset) => ffmpegWasm.test(asset)),
+      !requested.some((asset) => onDemandWasm.test(asset)),
       'Opening the trim tool must leave FFmpeg WASM for initialization',
     )
     await page.close()

@@ -9,6 +9,15 @@ interface Engine {
   static?: string[]
 }
 
+// Chrome's in-memory cache can reject prefetched files this large. Let the
+// engine load them on demand, including when imported through a chunk.
+const onDemandWasm = new Set([
+  'ffmpeg-core.wasm',
+  'pandoc.wasm',
+  'typst_ts_web_compiler_bg.wasm',
+  'zeroperl.wasm',
+])
+
 const engines = {
   magick: {
     packages: ['@imagemagick/magick-wasm'],
@@ -20,11 +29,9 @@ const engines = {
     assets: ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'],
     static: ['models/u2netp.onnx'],
   },
-  exif: { packages: ['@uswriting/exiftool'], assets: ['zeroperl.wasm'] },
+  exif: { packages: ['@uswriting/exiftool'] },
   media: {
     packages: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
-    // Chrome's in-memory cache can drop the large WASM after prefetching.
-    // Leave its download to the shared FFmpeg initializer.
     assets: ['ffmpeg-core.js', 'ffmpeg-core.worker.js'],
   },
   editPDF: { packages: ['pdf-lib'] },
@@ -55,7 +62,6 @@ const engines = {
       '@myriaddreamin/typst.ts',
       '@myriaddreamin/typst-ts-web-compiler',
     ],
-    assets: ['pandoc.wasm', 'typst_ts_web_compiler_bg.wasm'],
   },
   hash: { packages: ['hash-wasm'] },
   mime: { packages: ['wasmagic'], assets: ['libmagic-wrapper.wasm'] },
@@ -109,6 +115,14 @@ export function toolPrefetchPlugin(startupChunk: string): Plugin {
       order: 'post',
       handler(_options, bundle) {
         const entries = Object.values(bundle)
+        const onDemandFiles = new Set(
+          entries.flatMap((entry) =>
+            entry.type === 'asset' &&
+            entry.names.some((name) => onDemandWasm.has(name))
+              ? [entry.fileName]
+              : [],
+          ),
+        )
         const appShell = new Set<string>()
         const addShellChunk = (file: string) => {
           const chunk = bundle[file]
@@ -172,7 +186,9 @@ export function toolPrefetchPlugin(startupChunk: string): Plugin {
               ...new Set(
                 keys.flatMap((key) => [...(assetsByEngine.get(key) ?? [])]),
               ),
-            ].sort(),
+            ]
+              .filter((file) => !onDemandFiles.has(file))
+              .sort(),
           ]),
         )
         this.emitFile({
