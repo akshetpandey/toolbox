@@ -14,6 +14,8 @@ export default defineConfig({
     // first-run optimization cannot reload the page during test collection.
     include: [
       '@pdf-lib/fontkit',
+      'mediabunny',
+      '@mediabunny/mp3-encoder',
       'qrcode',
       'jsqr',
       '@radix-ui/react-slot',

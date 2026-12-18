@@ -18,11 +18,8 @@ import {
   invalidateWorkspaceState,
   useWorkspaceState,
 } from '@/hooks/useWorkspaceState'
-import {
-  FFmpegProcessor,
-  type VideoFile,
-  type VideoMetadata,
-} from '@/lib/ffmpeg'
+import type { FFmpegProcessor, VideoFile, VideoMetadata } from '@/lib/ffmpeg'
+import { runMediaJob } from '@/lib/mediaJobs'
 import { readAnimationInfo } from '@/lib/animation'
 import { formatFileSize, formatDuration } from '@/lib/shared'
 import { useProcessing } from '@/contexts/ProcessingContext'
@@ -218,6 +215,7 @@ function SingleVideoWorkspace() {
 
   // Create FFmpeg processor instance
   const ffmpegProcessorRef = useRef<FFmpegProcessor | null>(null)
+  const probeController = useRef<AbortController | null>(null)
   const fileSelectionId = useRef(0)
   const fileSelectionTask = useRef(Promise.resolve())
   const getFfmpegProcessor = useCallback(
@@ -226,6 +224,7 @@ function SingleVideoWorkspace() {
       if (!processor) {
         const core = isInitialized ? ffmpeg! : await init()
         if (!core) throw new Error('Failed to initialize video tools')
+        const { FFmpegProcessor } = await import('@/lib/ffmpeg')
         processor = new FFmpegProcessor(core)
         ffmpegProcessorRef.current = processor
       }
@@ -240,6 +239,7 @@ function SingleVideoWorkspace() {
   useEffect(() => {
     return () => {
       fileSelectionId.current++
+      probeController.current?.abort()
       setIsProcessing(false)
       void fileSelectionTask.current
         .then(() => ffmpegProcessorRef.current?.unmountInputFile())
@@ -270,9 +270,8 @@ function SingleVideoWorkspace() {
     [navigate, isProcessing],
   )
 
-  // Set up progress callback
-  useEffect(() => {
-    const handleProgress = (progressValue: number) => {
+  const handleProgress = useCallback(
+    (progressValue: number) => {
       const progressPercent = Math.round(progressValue * 1000) / 10
       setProgress(progressPercent)
 
@@ -297,10 +296,18 @@ function SingleVideoWorkspace() {
           setEstimatedTimeRemaining(null)
         }
       }
-    }
-
-    setProgressCallback(handleProgress)
-  }, [setProgressCallback, progressStartTime, showSlowProcessingWarning])
+    },
+    [progressStartTime, showSlowProcessingWarning],
+  )
+  const progressHandler = useRef(handleProgress)
+  progressHandler.current = handleProgress
+  const reportProgress = useCallback(
+    (value: number) => progressHandler.current(value),
+    [],
+  )
+  useEffect(() => {
+    setProgressCallback(reportProgress)
+  }, [setProgressCallback, reportProgress])
 
   // Prevent navigation away while processing
   useEffect(() => {
@@ -326,15 +333,26 @@ function SingleVideoWorkspace() {
       setIsPreparing(true)
       setPreparationMessage(message('videosPreparingVideoTools'))
       setPreparationError(null)
-      // FFprobe supports containers/codecs the native <video> element cannot
-      // decode (including many AVI/MKV files). Preview support is optional.
+      probeController.current?.abort()
+      const controller = new AbortController()
+      probeController.current = controller
       try {
         const task = fileSelectionTask.current.then(async () => {
           if (selectionId !== fileSelectionId.current) return
-          const processor = await getFfmpegProcessor(videoFile)
           setPreparationMessage(message('videosReadingVideoInformation'))
+          // A container can be inspected even if this browser cannot decode it.
+          if (ffmpegProcessorRef.current?.inputFile)
+            await ffmpegProcessorRef.current.unmountInputFile()
+          const native = videoFile.animation
+            ? null
+            : await runMediaJob(
+                { kind: 'probe', file: videoFile.file },
+                controller.signal,
+              )
           if (selectionId !== fileSelectionId.current) return
-          const meta = await processor.extractMetadata()
+          const meta =
+            native ??
+            (await (await getFfmpegProcessor(videoFile)).extractMetadata())
           if (selectionId !== fileSelectionId.current) return
           setMetadata({ [videoFile.name]: meta })
           setSelectedFiles([
@@ -354,6 +372,7 @@ function SingleVideoWorkspace() {
         })
         await task
       } catch (error) {
+        if (controller.signal.aborted) return
         console.error('🎬 VideoTools: Error extracting metadata:', error)
         if (selectionId === fileSelectionId.current)
           setPreparationError(message('videosWeCouldNotPrepareThisVideo'))
@@ -379,6 +398,7 @@ function SingleVideoWorkspace() {
       const file = files[0]
       if (!file || isProcessing) return
       const request = ++fileSelectionId.current
+      probeController.current?.abort()
       setIsPreparing(true)
       setPreparationError(null)
       try {
@@ -432,6 +452,7 @@ function SingleVideoWorkspace() {
 
   const clearSelectedFile = useCallback(() => {
     fileSelectionId.current++
+    probeController.current?.abort()
     void fileSelectionTask.current
       .then(() => ffmpegProcessorRef.current?.unmountInputFile())
       .catch(console.error)
@@ -461,7 +482,7 @@ function SingleVideoWorkspace() {
     () => ({
       selectedFile: selectedFiles[0] || null,
       metadata,
-      ffmpegProcessor: ffmpegProcessorRef.current,
+      reportProgress,
       isProcessing,
       isPreparing,
       progress,
@@ -496,6 +517,7 @@ function SingleVideoWorkspace() {
       handleFileSelect,
       clearSelectedFile,
       getFfmpegProcessor,
+      reportProgress,
       setIsProcessing,
       cancelProcessing,
     ],

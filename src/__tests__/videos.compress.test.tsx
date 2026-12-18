@@ -75,7 +75,7 @@ function context(duration = 3) {
   const value = {
     selectedFile,
     metadata: {},
-    ffmpegProcessor: processor,
+    reportProgress: vi.fn(),
     isPreparing: false,
     isProcessing: false,
     progress: 0,

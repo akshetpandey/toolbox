@@ -247,6 +247,11 @@ try {
       const prefix = route.slice(1).replaceAll('/', '-')
       const errors = []
       const diagnostics = []
+      const ffmpegRequests = []
+      page.on('request', (request) => {
+        if (new URL(request.url()).pathname.includes('ffmpeg-core'))
+          ffmpegRequests.push(request.url())
+      })
       const requestStart = unexpectedRequests.length
       page.on('pageerror', (error) => errors.push(error.message))
       page.on('console', (message) => {
@@ -273,6 +278,23 @@ try {
           .locator('#workspace-controls:not([disabled])')
           .waitFor({ state: 'attached' })
         await workflows[route](page, fixtures, capture)
+        if (
+          [
+            '/videos/metadata',
+            '/videos/trim',
+            '/videos/compress',
+            '/videos/extract',
+            '/audio/convert',
+            '/audio/trim',
+            '/audio/join',
+          ].includes(route)
+        ) {
+          assert.deepEqual(
+            ffmpegRequests,
+            [],
+            'These supported fixtures should never fetch the FFmpeg core',
+          )
+        }
         assert.deepEqual(
           unexpectedRequests.slice(requestStart),
           [],

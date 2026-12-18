@@ -6,6 +6,7 @@
  * Run with: pnpm vitest --config vitest.browser.config.ts
  */
 import { describe, test, expect, beforeAll, afterAll } from 'vitest'
+import { runMediaJob } from '../mediaJobs'
 import { loadFFmpeg } from '@/hooks/useInitFFmpeg'
 import { FFmpegProcessor, type VideoFile } from '../ffmpeg'
 import { convertAudio, joinAudio, joinVideos } from '../media'
@@ -177,6 +178,114 @@ describe('FFmpegProcessor with real WASM', () => {
     }
   })
 
+  test('neither trim path stores frames hidden by MP4 edit lists', async () => {
+    // A single long GOP, with private red and blue frames on either side
+    // of the requested green clip. Copying from a keyframe leaks red frames.
+    const pixels = new Uint8Array(30 * 96 * 64 * 3)
+    for (let i = 0; i < pixels.length; i += 3) {
+      const frame = Math.floor(i / (96 * 64 * 3))
+      pixels[i + (frame < 12 ? 0 : frame < 18 ? 1 : 2)] = 255
+    }
+    await writeInput('colors.raw', pixels)
+    expect(
+      await ffmpeg.exec([
+        '-threads',
+        '1',
+        '-filter_threads',
+        '1',
+        '-f',
+        'rawvideo',
+        '-pix_fmt',
+        'rgb24',
+        '-s',
+        '96x64',
+        '-r',
+        '10',
+        '-i',
+        'colors.raw',
+        '-threads',
+        '1',
+        '-c:v',
+        'libx264',
+        '-pix_fmt',
+        'yuv420p',
+        '-g',
+        '300',
+        '-sc_threshold',
+        '0',
+        'colors.mp4',
+      ]),
+    ).toBe(0)
+    const file = new File(
+      [(await readOutput('colors.mp4')).slice()],
+      'colors.mp4',
+      { type: 'video/mp4' },
+    )
+    const native = await runMediaJob(
+      { kind: 'trim', file, range: { start: 1.2, end: 1.8 } },
+      new AbortController().signal,
+    )
+    expect(native).toBeInstanceOf(Blob)
+    const processor = new FFmpegProcessor(ffmpeg)
+    try {
+      await processor.mountInputFile({
+        file,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        preview: '',
+      })
+      const fallback = await processor.trimVideo({
+        startTime: '1.2',
+        endTime: '1.8',
+      })
+      for (const clip of [native!, fallback]) {
+        await writeInput(
+          'inspect.mp4',
+          new Uint8Array(await clip.arrayBuffer()),
+        )
+        // Decode every stored frame, even the ones a normal player skips.
+        expect(
+          await ffmpeg.exec([
+            '-threads',
+            '1',
+            '-ignore_editlist',
+            '1',
+            '-i',
+            'inspect.mp4',
+            '-threads',
+            '1',
+            '-filter_threads',
+            '1',
+            '-vsync',
+            '0',
+            '-vf',
+            'scale=2:2',
+            '-pix_fmt',
+            'rgb24',
+            '-f',
+            'rawvideo',
+            'frames.rgb',
+          ]),
+        ).toBe(0)
+        const data = await readOutput('frames.rgb')
+        expect(data.length).toBe(6 * 2 * 2 * 3)
+        for (let i = 0; i < data.length; i += 3) {
+          // RGB levels differ with the encoder's color matrix. The kept
+          // frames must be green, with no red or blue frames at either end.
+          const [red, green, blue] = data.subarray(i, i + 3)
+          expect(green - Math.max(red, blue)).toBeGreaterThan(120)
+        }
+        await ffmpeg.deleteFile('inspect.mp4')
+        await ffmpeg.deleteFile('frames.rgb')
+      }
+    } finally {
+      await processor.unmountInputFile()
+      await ffmpeg.deleteFile('colors.raw')
+      await ffmpeg.deleteFile('colors.mp4')
+    }
+  })
+
   test('joins mixed video containers including clips without an audio track', async () => {
     const signal = new AbortController().signal
     const mp4 = await fixtureVideo('sample.mp4')
@@ -255,9 +364,25 @@ describe('FFmpegProcessor with real WASM', () => {
       await ffmpeg.deleteFile(file)
     const mp3 = await convertAudio(wav, 'mp3', signal)
     expect(mp3.type).toBe('audio/mpeg')
-    expect(new TextDecoder().decode(await mp3.slice(0, 3).arrayBuffer())).toBe(
-      'ID3',
-    )
+    // ID3 is optional. Require a decodable MP3 stream from either engine.
+    await writeInput('check.mp3', new Uint8Array(await mp3.arrayBuffer()))
+    try {
+      expect(
+        await ffmpeg.exec([
+          '-f',
+          'mp3',
+          '-i',
+          'check.mp3',
+          '-map',
+          '0:a:0',
+          '-f',
+          'null',
+          '-',
+        ]),
+      ).toBe(0)
+    } finally {
+      await ffmpeg.deleteFile('check.mp3')
+    }
     const clip = await convertAudio(m4a, 'wav', signal, {
       start: 0.1,
       end: 0.3,

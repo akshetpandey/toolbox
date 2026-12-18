@@ -25,7 +25,8 @@ converted document layouts before sharing.
 
 Choose a tool, select or drop your files, adjust the settings, and download the
 result. Processing uses JavaScript and WebAssembly on your device. Heavy engines
-load as needed, and video and audio tools share a multithreaded FFmpeg engine.
+load as needed. Audio and video tools use a local worker with Mediabunny and
+WebCodecs, with multithreaded FFmpeg as a fallback.
 
 Files, edits, and results stay in browser memory as you move between tools.
 Refreshing or closing the page clears that workspace; download any results you
@@ -119,9 +120,17 @@ scripts/             # WASM compression, bundle checks, and workflow tests
 public/              # Static assets, models, and security headers
 ```
 
-Processing engines include ImageMagick and libimagequant for images, FFmpeg for
-video and audio, pdf-lib and PDF.js for PDFs, SumoOCR Tiny for OCR, 7z-wasm for
-archives, and Pandoc with Typst for document conversion.
+Processing engines include ImageMagick and libimagequant for images, Mediabunny
+and FFmpeg for video and audio, pdf-lib and PDF.js for PDFs, SumoOCR Tiny for
+OCR, 7z-wasm for archives, and Pandoc with Typst for document conversion.
+
+[Mediabunny](https://mediabunny.dev/) reads local media containers and can reuse
+compatible tracks without re-encoding. Video trims always re-encode the selected
+interval so removed frames cannot be recovered by ignoring an MP4 edit list.
+The MP3 encoder loads on demand. Toolbox falls back to local FFmpeg for
+unsupported inputs and codecs, animation exports, custom encoding presets,
+or a file size limit the browser encoder could not meet. You can inspect
+common media containers even if your browser cannot play them.
 
 Image OCR and searchable PDFs share a browser worker running [SumoOCR Tiny](https://huggingface.co/docsumo/sumoOCR-tiny)
 with ONNX Runtime Web (WASM). The detector, recognizer and character map ship

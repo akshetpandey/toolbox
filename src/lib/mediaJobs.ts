@@ -1,0 +1,161 @@
+import type {
+  FFmpegProcessor,
+  VideoConvertOptions,
+  VideoFile,
+  VideoMetadata,
+} from './ffmpeg'
+import type { AudioFormat } from './media'
+
+export interface TimeRange {
+  start: number
+  end?: number
+}
+export type MediaJob =
+  | { kind: 'probe'; file: File }
+  | {
+      kind: 'convert'
+      file: File
+      options: Omit<VideoConvertOptions, 'signal'>
+    }
+  | { kind: 'compress'; file: File; goal: string }
+  | { kind: 'size'; file: File; maxBytes: number }
+  | { kind: 'trim'; file: File; range: TimeRange }
+  | { kind: 'strip'; file: File }
+  | {
+      kind: 'audio'
+      file: File
+      format: AudioFormat | 'aac'
+      range?: TimeRange
+    }
+  | { kind: 'joinAudio'; files: readonly File[]; format: AudioFormat }
+  | { kind: 'joinVideo'; files: readonly File[] }
+
+export type MediaResponse =
+  | { progress: number }
+  | { result: VideoMetadata | Blob | null }
+
+type Progress = (fraction: number) => void
+
+// One worker owns all decoders, encoders and temporary data for a job. Stopping
+// it on abort also interrupts probing, or a stalled platform codec.
+export function runMediaJob(
+  job: Extract<MediaJob, { kind: 'probe' }>,
+  signal?: AbortSignal,
+): Promise<VideoMetadata | null>
+export function runMediaJob(
+  job: Exclude<MediaJob, { kind: 'probe' }>,
+  signal: AbortSignal,
+  progress?: Progress,
+): Promise<Blob | null>
+export async function runMediaJob(
+  job: MediaJob,
+  signal?: AbortSignal,
+  progress?: Progress,
+) {
+  signal?.throwIfAborted()
+  if (typeof Worker === 'undefined') return null
+  let worker: Worker
+  try {
+    worker = new Worker(new URL('./media.worker.ts', import.meta.url), {
+      type: 'module',
+    })
+  } catch {
+    return null
+  }
+  const { promise, resolve, reject } = Promise.withResolvers<
+    VideoMetadata | Blob | null
+  >()
+  const cancel = () => reject(signal?.reason)
+  signal?.addEventListener('abort', cancel, { once: true })
+  try {
+    worker.onmessage = ({ data }: MessageEvent<MediaResponse>) => {
+      if ('progress' in data) progress?.(data.progress)
+      else resolve(data.result)
+    }
+    worker.onerror = (event) => {
+      event.preventDefault()
+      resolve(null)
+    }
+    worker.onmessageerror = () => resolve(null)
+    worker.postMessage(job)
+    return await promise
+  } finally {
+    signal?.removeEventListener('abort', cancel)
+    worker.terminate()
+  }
+}
+
+type Fallback = () => Promise<FFmpegProcessor>
+export type VideoProcessor = Pick<
+  FFmpegProcessor,
+  | 'compressVideo'
+  | 'compressToSize'
+  | 'convertVideo'
+  | 'trimVideo'
+  | 'extractAudio'
+  | 'stripMetadata'
+>
+
+export function videoProcessor(
+  source: VideoFile,
+  signal: AbortSignal,
+  progress: Progress,
+  fallback: Fallback,
+): VideoProcessor {
+  const { file } = source
+  const process = async (
+    job: Exclude<MediaJob, { kind: 'probe' }> | null,
+    run: (processor: FFmpegProcessor) => Promise<Blob>,
+  ) => {
+    if (job && !source.animation) {
+      const result = await runMediaJob(job, signal, progress)
+      if (result) return result
+    }
+    signal.throwIfAborted()
+    const processor = await fallback()
+    signal.throwIfAborted()
+    return run(processor)
+  }
+  return {
+    convertVideo(options) {
+      const { signal: _signal, ...settings } = options
+      return process(
+        !settings.animation && settings.preset === 'veryfast'
+          ? { kind: 'convert', file, options: settings }
+          : null,
+        (p) => p.convertVideo(options),
+      )
+    },
+    compressVideo(options) {
+      const { goal } = options
+      return process(
+        goal && goal !== 'custom' ? { kind: 'compress', file, goal } : null,
+        (p) => p.compressVideo(options),
+      )
+    },
+    compressToSize(maxBytes) {
+      return process({ kind: 'size', file, maxBytes }, (p) =>
+        p.compressToSize(maxBytes, signal),
+      )
+    },
+    trimVideo(options) {
+      const range = {
+        start: Number(options.startTime),
+        end: Number(options.endTime),
+      }
+      return process({ kind: 'trim', file, range }, (p) => p.trimVideo(options))
+    },
+    extractAudio(options) {
+      const format = options.audioFormat
+      return process(
+        format === 'mp3' || format === 'aac' || format === 'wav'
+          ? { kind: 'audio', file, format }
+          : null,
+        (p) => p.extractAudio(options),
+      )
+    },
+    stripMetadata() {
+      return process({ kind: 'strip', file }, (p) => p.stripMetadata())
+    },
+  }
+}

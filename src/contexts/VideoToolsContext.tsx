@@ -4,7 +4,7 @@ import type { VideoFile, VideoMetadata, FFmpegProcessor } from '@/lib/ffmpeg'
 export interface VideoToolsContextType {
   selectedFile: VideoFile | null
   metadata: Record<string, VideoMetadata>
-  ffmpegProcessor: FFmpegProcessor | null
+  reportProgress: (fraction: number) => void
   isProcessing: boolean
   isPreparing: boolean
   progress: number
