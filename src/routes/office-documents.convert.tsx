@@ -1,3 +1,6 @@
+import { useWorkspaceState } from '@/hooks/useWorkspaceState'
+import { Preview, WorkspaceAction } from '@/components/WorkspaceSlots'
+import { usePreview } from '@/components/pdf/PagePreview'
 import { errorMessage, MessageError } from '@/i18n/MessageError'
 import { message, renderMessage } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -14,25 +17,27 @@ import { downloadBlob } from '@/lib/shared'
 
 // The WASM pipeline shares compiler state. Reuse a pending conversion when a
 // retained workspace remounts, and serialize work for different documents.
+type Paper = 'a4' | 'us-letter'
 const pendingConversions = new WeakMap<
   File,
-  ReturnType<typeof convertOfficeToPDF>
+  { paper: Paper; task: ReturnType<typeof convertOfficeToPDF> }
 >()
 let conversionQueue = Promise.resolve()
 
-function convertDocument(file: File) {
+function convertDocument(file: File, paper: Paper) {
   const pending = pendingConversions.get(file)
-  if (pending) return pending
-  const conversion = conversionQueue.then(() => convertOfficeToPDF(file))
+  if (pending?.paper === paper) return pending.task
+  const conversion = conversionQueue.then(() => convertOfficeToPDF(file, paper))
   conversionQueue = conversion.then(
     () => undefined,
     () => undefined,
   )
-  pendingConversions.set(file, conversion)
-  void conversion.then(
-    () => pendingConversions.delete(file),
-    () => pendingConversions.delete(file),
-  )
+  pendingConversions.set(file, { paper, task: conversion })
+  const release = () => {
+    if (pendingConversions.get(file)?.task === conversion)
+      pendingConversions.delete(file)
+  }
+  void conversion.then(release, release)
   return conversion
 }
 
@@ -51,6 +56,11 @@ function ConvertTool() {
     clearSelectedFile,
     chooseAnotherFile,
   } = useOfficeTools()
+  const [paper, setPaper] = useWorkspaceState<Paper>(
+    'office.paper',
+    'us-letter',
+  )
+  const [manual, setManual] = useWorkspaceState('office.manual', false)
   const { result, setResult } = useToolResult(
     selectedFile?.file,
     'office.convert',
@@ -83,7 +93,7 @@ function ConvertTool() {
     )
 
     try {
-      const result = await convertDocument(selectedFile.file)
+      const result = await convertDocument(selectedFile.file, paper)
       if (conversionVersion.current !== version || !isCurrentFile(selectedFile))
         return
 
@@ -94,7 +104,7 @@ function ConvertTool() {
           filename: outputName,
           details: [message('officeDocumentsConvertPDFDocument')],
         })
-        downloadBlob(result.output, outputName)
+        if (!manual) downloadBlob(result.output, outputName)
         setConversionStatus(
           message('officeDocumentsConvertConvertedToPDF', {
             filename: selectedFile.name,
@@ -123,6 +133,8 @@ function ConvertTool() {
     setConversionStatus,
     isCurrentFile,
     setResult,
+    paper,
+    manual,
   ])
 
   // Auto-trigger conversion when file is selected
@@ -147,6 +159,39 @@ function ConvertTool() {
 
   return (
     <div className="space-y-4">
+      {result && (
+        <>
+          <Preview>
+            <FirstPage key={paper} pdf={result.blob} />
+          </Preview>
+          <WorkspaceAction
+            disabled={isProcessing}
+            onClick={() => downloadBlob(result.blob, result.filename)}
+          >
+            {t('imagesRedactDownload')} PDF
+          </WorkspaceAction>
+        </>
+      )}
+      <label className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-3 text-sm font-medium">
+        {t('pdfsFromImagesPageSize')}
+        <select
+          aria-label={t('pdfsFromImagesPageSize')}
+          className="select-field"
+          value={paper}
+          disabled={isProcessing}
+          onChange={(e) => {
+            setPaper(e.target.value === 'a4' ? 'a4' : 'us-letter')
+            if (selectedFile) {
+              setManual(true)
+              setConversionStatus(null)
+              setResult(null)
+            }
+          }}
+        >
+          <option value="us-letter">{t('pdfsFromImagesUSLetter')}</option>
+          <option value="a4">A4</option>
+        </select>
+      </label>
       {!result && (
         <Card>
           <CardContent className="space-y-4 p-4 sm:p-6">
@@ -213,7 +258,33 @@ function ConvertTool() {
           {statusText}
         </p>
       )}
-      <ResultCard result={result} onReset={clearSelectedFile} />
+      <ResultCard
+        autoDownloaded={!manual}
+        result={result}
+        onReset={clearSelectedFile}
+      />
+    </div>
+  )
+}
+
+function FirstPage({ pdf }: { pdf: Blob }) {
+  const t = useTranslator()
+  const { preview, error } = usePreview(pdf, 1, true)
+  if (!preview)
+    return (
+      <p className="text-center text-sm">
+        {error
+          ? t('pDFPageThumbnailPreviewUnavailable')
+          : t('pdfsEditUpdatingPreview')}
+      </p>
+    )
+  return (
+    <div className="flex justify-center">
+      <img
+        alt={t('pdfsEditPreviewOfPDFPage', { page: 1 })}
+        src={preview.url}
+        className="max-h-[50dvh] max-w-full shadow-raised"
+      />
     </div>
   )
 }

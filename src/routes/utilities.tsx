@@ -18,7 +18,6 @@ import {
   extractExifMetadata,
   extractFileMetadata,
   calculateFileHashes,
-  formatFileSize,
   type ExifMetadata,
   type FileMetadata,
   type FileHashes,
@@ -392,15 +391,9 @@ function UtilitiesLayout() {
     >
       {selectedFile && (
         <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1">
-            <p className="font-medium text-foreground truncate text-sm">
-              {selectedFile.name}
-            </p>
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{formatFileSize(selectedFile.size, t)}</span>
-              <span>{selectedFile.type || t('utilitiesUnknownType')}</span>
-            </div>
-          </div>
+          <p className="text-center text-sm text-muted-foreground">
+            {selectedFile.type || t('utilitiesUnknownType')}
+          </p>
         </div>
       )}
     </FileUpload>

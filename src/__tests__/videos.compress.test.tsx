@@ -280,9 +280,7 @@ test('timeline controls set a precise range and its result can be downloaded aga
 test('changing format selects compatible codecs and retains a conversion result', async () => {
   const { processor } = context()
   render(<VideoConvert />)
-  fireEvent.change(screen.getByLabelText('Output format'), {
-    target: { value: 'webm' },
-  })
+  fireEvent.click(screen.getByRole('radio', { name: /^webm/i }))
   fireEvent.click(
     screen.getByRole<HTMLButtonElement>('button', { name: 'Convert to WEBM' }),
   )
@@ -437,9 +435,7 @@ test('source replacement invalidates an outstanding encoding result', async () =
 test('animation exports live in Convert and expose frame rate and looping instead of codecs', async () => {
   const { processor } = context()
   const view = render(<VideoConvert />)
-  fireEvent.change(screen.getByLabelText('Output format'), {
-    target: { value: 'apng' },
-  })
+  fireEvent.click(screen.getByRole('radio', { name: /^apng/i }))
   expect(screen.queryByLabelText('Video codec')).toBeNull()
   expect(screen.queryByLabelText('Audio codec')).toBeNull()
   fireEvent.change(screen.getByLabelText('Frame rate (fps)'), {
@@ -458,9 +454,7 @@ test('animation exports live in Convert and expose frame rate and looping instea
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Download again' })).toBeTruthy(),
   )
-  fireEvent.change(screen.getByLabelText('Output format'), {
-    target: { value: 'gif' },
-  })
+  fireEvent.click(screen.getByRole('radio', { name: /^gif/i }))
   expect(screen.queryByRole('button', { name: 'Download again' })).toBeNull()
   view.unmount()
   render(<VideoTrim />)

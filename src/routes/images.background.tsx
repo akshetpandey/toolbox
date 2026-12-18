@@ -1,3 +1,4 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -5,7 +6,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { ChoiceCards } from '@/components/ui/choice-cards'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -249,7 +249,7 @@ function RemoveImageBackground() {
               {renderMessage(t, error)}
             </p>
           )}
-          <Button
+          <WorkspaceAction
             className="w-full sm:w-auto"
             disabled={!selectedFile || isProcessing}
             onClick={() => void removeBackground()}
@@ -257,7 +257,7 @@ function RemoveImageBackground() {
             {isProcessing
               ? t('imagesBackgroundRemovingBackground')
               : t('imagesBackgroundRemoveBackgroundDownloadPNG')}
-          </Button>
+          </WorkspaceAction>
         </CardContent>
       </Card>
       {result && outputPreview?.blob === result.blob && (

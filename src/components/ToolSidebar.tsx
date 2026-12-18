@@ -1,7 +1,14 @@
 import { useLocale, useTranslator } from '@/i18n/LocaleContext'
 import { Link, useLocation } from '@tanstack/react-router'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Hammer, Menu, X, ArrowUpRight, ShieldCheck } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  BriefcaseBusiness,
+  LayoutGrid,
+  Menu,
+  X,
+  ArrowUpRight,
+  ShieldCheck,
+} from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { LanguagePicker } from '@/components/LanguagePicker'
@@ -17,7 +24,6 @@ export function ToolSidebar() {
   const { isProcessing } = useProcessing()
   const [open, setOpen] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
-  const sidebar = useRef<HTMLElement>(null)
   const close = () => setOpen(false)
 
   useEffect(() => {
@@ -28,30 +34,13 @@ export function ToolSidebar() {
     setOpen(false)
   }, [pathname])
   useEffect(() => {
-    const media = window.matchMedia('(min-width: 1280px)')
+    const media = window.matchMedia('(min-width: 1024px)')
     const onResize = () => {
       if (media.matches) setOpen(false)
     }
     media.addEventListener('change', onResize)
     return () => media.removeEventListener('change', onResize)
   }, [])
-  useLayoutEffect(() => {
-    const current = sidebar.current?.querySelector('ul [aria-current="page"]')
-    const submenu = current?.closest('ul')
-    if (!current || !submenu) return
-    const reveal = () => {
-      if (!submenu.clientHeight) return
-      const item = current.getBoundingClientRect()
-      const viewport = submenu.getBoundingClientRect()
-      submenu.scrollTop +=
-        Math.max(0, item.bottom - viewport.bottom) +
-        Math.min(0, item.top - viewport.top)
-    }
-    reveal()
-    window.addEventListener('resize', reveal)
-    return () => window.removeEventListener('resize', reveal)
-  }, [pathname])
-
   const guard = (event: React.MouseEvent) => {
     if (isProcessing) event.preventDefault()
     else close()
@@ -60,75 +49,45 @@ export function ToolSidebar() {
   const navigation = (drawer: boolean) => (
     <nav
       aria-label={t('toolSidebarFileTools')}
-      className={cn(
-        'min-h-0 flex-1 overflow-y-auto px-3',
-        drawer ? 'py-3' : 'xl:flex xl:flex-col xl:py-2',
-      )}
+      className="min-h-0 flex-1 overflow-y-auto px-3 py-4"
     >
-      <p className="shrink-0 px-3 pt-1 pb-2 text-[0.6875rem] font-semibold tracking-widest text-muted-foreground uppercase">
-        {t('toolSidebarYourToolbox')}
-      </p>
-      <div
-        className={cn(
-          'space-y-0.5',
-          !drawer &&
-            'xl:flex xl:min-h-0 xl:flex-1 xl:flex-col xl:gap-0.5 xl:space-y-0',
-        )}
+      <Link
+        key={language}
+        to="/"
+        onClick={guard}
+        className="nav-link mb-2 flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
       >
+        <LayoutGrid className="size-[18px] shrink-0" aria-hidden="true" />
+        {t('shellBrowseAllTools')}
+      </Link>
+      <div className="space-y-1">
         {categories.map((category) => {
           const active =
             pathname.startsWith(`${category.path}/`) ||
             pathname === category.path
-          const expanded = category.tools.length > 1 && (drawer ? true : active)
+          const expanded = category.tools.length > 1 && drawer
           return (
-            <div
-              key={category.path}
-              className={cn(
-                drawer && 'pb-2',
-                !drawer &&
-                  (expanded
-                    ? 'xl:flex xl:min-h-26 xl:flex-col'
-                    : 'xl:shrink-0'),
-              )}
-            >
+            <div key={category.path} className={drawer ? 'pb-2' : undefined}>
               <Link
                 key={language}
                 to={category.tools[0].route}
                 aria-disabled={isProcessing || undefined}
                 onClick={guard}
                 className={cn(
-                  'nav-link group flex min-h-11 shrink-0 items-center gap-3 rounded-lg px-2.5 py-1.5 text-[0.9375rem] font-medium transition-colors xl:min-h-10',
+                  'nav-link flex min-h-11 items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                   active
-                    ? 'text-foreground'
-                    : 'text-foreground/75 hover:bg-muted hover:text-foreground',
+                    ? 'bg-accent text-accent-foreground'
+                    : 'hover:bg-muted',
                 )}
               >
-                <span
-                  className={cn(
-                    'flex size-7 shrink-0 items-center justify-center rounded-md ring-1 ring-inset',
-                    category.tile,
-                  )}
-                >
-                  <category.icon aria-hidden="true" className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1 truncate">{category.name}</span>
-                {!expanded && (
-                  <span
-                    aria-hidden="true"
-                    className="text-xs text-muted-foreground tabular-nums"
-                  >
-                    {category.tools.length}
-                  </span>
-                )}
+                <category.icon
+                  aria-hidden="true"
+                  className="size-[18px] shrink-0"
+                />
+                <span className="min-w-0 break-words">{category.name}</span>
               </Link>
               {expanded && (
-                <ul
-                  className={cn(
-                    'ms-[1.4rem] space-y-0.5 border-s border-border ps-2 pt-0.5 pb-1.5',
-                    !drawer &&
-                      'xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain xl:[scrollbar-gutter:stable]',
-                  )}
-                >
+                <ul className="ms-5 space-y-0.5 border-s ps-2 pt-1">
                   {category.tools.map((tool) => {
                     const current = pathname === tool.route
                     return (
@@ -166,7 +125,7 @@ export function ToolSidebar() {
     </nav>
   )
   const footer = (drawer: boolean) => (
-    <div className="shrink-0 space-y-3 border-t border-border px-4 py-4 xl:py-3">
+    <div className="shrink-0 space-y-3 border-t border-border px-4 py-4 lg:py-3">
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldCheck
           aria-hidden="true"
@@ -199,15 +158,15 @@ export function ToolSidebar() {
       onClick={guard}
       className="flex min-h-11 items-center gap-2.5 rounded-lg text-lg font-semibold tracking-tight focus-ring"
     >
-      <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.45_0.2_280)] text-primary-foreground shadow-sm">
-        <Hammer aria-hidden="true" className="size-4.5" />
+      <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+        <BriefcaseBusiness aria-hidden="true" className="size-4.5" />
       </span>
       Toolbox
     </Link>
   )
   return (
     <>
-      <header className="mobile-app-bar fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border bg-card/90 px-4 backdrop-blur-md xl:hidden">
+      <header className="mobile-app-bar fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border bg-card/90 px-4 backdrop-blur-md lg:hidden">
         {brand}
         <div className="flex items-center gap-2">
           <LanguagePicker compact disabled={isProcessing} />
@@ -228,11 +187,10 @@ export function ToolSidebar() {
           </button>
         </div>
       </header>
-      <aside
-        ref={sidebar}
-        className="hidden h-dvh w-64 shrink-0 flex-col border-e border-border bg-sidebar xl:flex"
-      >
-        <div className="shrink-0 px-5 pt-4 pb-2">{brand}</div>
+      <aside className="hidden h-dvh w-52 shrink-0 flex-col border-e border-border bg-sidebar lg:flex">
+        <div className="shrink-0 flex h-16 items-center border-b px-5">
+          {brand}
+        </div>
         {navigation(false)}
         {footer(false)}
       </aside>

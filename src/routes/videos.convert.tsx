@@ -1,9 +1,10 @@
+import { ChoiceCards } from '@/components/ui/choice-cards'
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { imageDimensions, message } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { isAnimationFormat } from '@/lib/animation'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent } from '@/components/ui/card'
@@ -86,16 +87,14 @@ function VideoConvertComponent() {
             disabled={action.busy}
             className="grid gap-5 sm:grid-cols-2"
           >
-            <div className="space-y-2">
-              <Label htmlFor="video-output-format">
-                {t('videosConvertOutputFormat')}
-              </Label>
-              <select
-                id="video-output-format"
-                className="select-field w-full"
+            <div className="space-y-2 sm:col-span-2">
+              <ChoiceCards
+                legend={t('videosConvertOutputFormat')}
+                columns={4}
                 value={settings.format}
-                onChange={(event) => {
-                  const format = event.target.value
+                options={[...getFormatOptions(t)]}
+                disabled={action.busy}
+                onChange={(format) =>
                   setSettings({
                     ...settings,
                     format,
@@ -106,14 +105,8 @@ function VideoConvertComponent() {
                       getCompatibleCodecs(format, 'audio')[0] ??
                       settings.audioCodec,
                   })
-                }}
-              >
-                {getFormatOptions(t).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label} — {option.description}
-                  </option>
-                ))}
-              </select>
+                }
+              />
               <p className="text-sm text-muted-foreground">
                 {animationOutput
                   ? t('videosConvertAnimatedImagesHaveNoAudioSmaller')
@@ -358,7 +351,7 @@ function VideoConvertComponent() {
             error={action.error}
             diagnostic={action.diagnostic}
           />
-          <Button
+          <WorkspaceAction
             className="min-h-11 w-full sm:w-auto sm:self-end"
             disabled={action.busy || !action.selectedFile || customInvalid}
             onClick={() =>
@@ -435,7 +428,7 @@ function VideoConvertComponent() {
               : t('videosConvertConvertTo', {
                   format: settings.format.toUpperCase(),
                 })}
-          </Button>
+          </WorkspaceAction>
         </CardContent>
       </Card>
       <ResultCard

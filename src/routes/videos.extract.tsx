@@ -1,7 +1,7 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { message } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { createFileRoute } from '@tanstack/react-router'
-import { Button } from '@/components/ui/button'
 import { audioFormatChoices } from '@/components/audioFormatChoices'
 import { ChoiceCards } from '@/components/ui/choice-cards'
 import { Card, CardContent } from '@/components/ui/card'
@@ -65,7 +65,7 @@ function VideoExtractComponent() {
             error={action.error}
             diagnostic={action.diagnostic}
           />
-          <Button
+          <WorkspaceAction
             className="min-h-11 w-full sm:w-auto sm:self-end"
             disabled={action.busy || !action.selectedFile || !!noAudio}
             onClick={() =>
@@ -83,7 +83,7 @@ function VideoExtractComponent() {
             {action.isProcessing
               ? t('videosExtractExtracting')
               : t('videosExtractExtractAudio')}
-          </Button>
+          </WorkspaceAction>
         </CardContent>
       </Card>
       <ResultCard

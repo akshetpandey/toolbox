@@ -1,3 +1,4 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { MessageError, messageFromError } from '@/i18n/MessageError'
@@ -154,7 +155,7 @@ function PDFMergeRoute() {
               </Button>
             </div>
           )}
-          <Button
+          <WorkspaceAction
             className="w-full sm:w-auto"
             onClick={() => void handleMergePDFs()}
             disabled={isProcessing || selectedFiles.length < 2 || !pagesReady}
@@ -169,7 +170,7 @@ function PDFMergeRoute() {
               : selectedFiles.length < 2
                 ? t('toolsPdfMergeName')
                 : t('pdfsMergeMergePDFs', { value: selectedFiles.length })}
-          </Button>
+          </WorkspaceAction>
           {progress && (
             <p role="status" className="text-sm text-muted-foreground">
               {renderMessage(t, progress)}

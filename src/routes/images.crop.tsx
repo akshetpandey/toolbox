@@ -1,3 +1,4 @@
+import { WorkspaceAction, Preview } from '@/components/WorkspaceSlots'
 import { message, renderMessage, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -273,94 +274,101 @@ function CropImage() {
       <Card>
         <CardContent className="@container p-4 sm:p-6">
           {selectedFile && dimensions ? (
-            <div className="grid gap-5 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
-              <div className="flex min-w-0 flex-col gap-3">
-                <p className="text-sm text-muted-foreground">
-                  {t('imagesCropDragOverTheImageToSelect')}
-                </p>
-                <div className="flex min-h-48 items-center justify-center rounded-lg bg-muted/70 p-3 ring-1 ring-border ring-inset sm:p-5">
-                  <div
-                    className="relative inline-flex max-w-full cursor-crosshair touch-none select-none"
-                    onPointerDown={(event) => {
-                      if (
-                        isProcessing ||
-                        event.button !== 0 ||
-                        !event.isPrimary
-                      )
-                        return
-                      const point = getPoint(event)
-                      if (!point) return
-                      const handle = (
-                        event.target as HTMLElement
-                      ).closest<HTMLElement>('[data-crop-handle]')?.dataset
-                        .cropHandle as DragMode | undefined
-                      drag.current = {
-                        ...point,
-                        pointerId: event.pointerId,
-                        mode: handle && showSelection ? handle : 'new',
-                        origin: crop,
-                      }
-                      event.currentTarget.setPointerCapture(event.pointerId)
-                    }}
-                    onPointerMove={selectCrop}
-                    onPointerUp={(event) => {
-                      selectCrop(event)
-                      drag.current = null
-                    }}
-                    onLostPointerCapture={() => {
-                      drag.current = null
-                    }}
-                  >
-                    <img
-                      src={selectedFile.preview}
-                      alt={t('imagesCropImageCropPreview')}
-                      draggable={false}
-                      className="checkerboard pointer-events-none block h-auto max-h-[60vh] w-auto max-w-full"
-                    />
-                    {settings.crop && showSelection && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 overflow-hidden"
-                      >
+            <div className="grid gap-5">
+              <Preview>
+                <div className="flex min-w-0 flex-col gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    {t('imagesCropDragOverTheImageToSelect')}
+                  </p>
+                  <div className="flex min-h-48 items-center justify-center rounded-lg bg-muted/70 p-3 ring-1 ring-border ring-inset sm:p-5">
+                    <div
+                      className="relative inline-flex max-w-full cursor-crosshair touch-none select-none"
+                      onPointerDown={(event) => {
+                        if (
+                          isProcessing ||
+                          event.button !== 0 ||
+                          !event.isPrimary
+                        )
+                          return
+                        const point = getPoint(event)
+                        if (!point) return
+                        const handle = (
+                          event.target as HTMLElement
+                        ).closest<HTMLElement>('[data-crop-handle]')?.dataset
+                          .cropHandle as DragMode | undefined
+                        drag.current = {
+                          ...point,
+                          pointerId: event.pointerId,
+                          mode: handle && showSelection ? handle : 'new',
+                          origin: crop,
+                        }
+                        event.currentTarget.setPointerCapture(event.pointerId)
+                      }}
+                      onPointerMove={selectCrop}
+                      onPointerUp={(event) => {
+                        selectCrop(event)
+                        drag.current = null
+                      }}
+                      onLostPointerCapture={() => {
+                        drag.current = null
+                      }}
+                    >
+                      <img
+                        src={selectedFile.preview}
+                        alt={t('imagesCropImageCropPreview')}
+                        draggable={false}
+                        className="checkerboard pointer-events-none block h-auto max-h-[60vh] w-auto max-w-full"
+                      />
+                      {settings.crop && showSelection && (
                         <div
-                          className="absolute shadow-[0_0_0_9999px_oklch(0_0_0/0.55)]"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 overflow-hidden"
+                        >
+                          <div
+                            className="absolute shadow-[0_0_0_9999px_oklch(0_0_0/0.55)]"
+                            style={selectionStyle}
+                          />
+                        </div>
+                      )}
+                      {settings.crop && showSelection && (
+                        <div
+                          aria-hidden="true"
+                          data-crop-handle="move"
+                          className="absolute cursor-move border-2 border-white outline outline-1 outline-black/40"
                           style={selectionStyle}
-                        />
-                      </div>
-                    )}
-                    {settings.crop && showSelection && (
-                      <div
-                        aria-hidden="true"
-                        data-crop-handle="move"
-                        className="absolute cursor-move border-2 border-white outline outline-1 outline-black/40"
-                        style={selectionStyle}
-                      >
-                        <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,transparent_33.2%,rgb(255_255_255/0.45)_33.3%,transparent_33.5%,transparent_66.5%,rgb(255_255_255/0.45)_66.6%,transparent_66.8%),linear-gradient(to_bottom,transparent_33.2%,rgb(255_255_255/0.45)_33.3%,transparent_33.5%,transparent_66.5%,rgb(255_255_255/0.45)_66.6%,transparent_66.8%)]" />
-                        {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => (
-                          <span
-                            key={corner}
-                            data-crop-handle={corner}
-                            className={cn(
-                              'absolute flex size-11 items-center justify-center',
-                              corner.startsWith('n')
-                                ? '-top-5.5'
-                                : '-bottom-5.5',
-                              corner.endsWith('w') ? '-left-5.5' : '-right-5.5',
-                              corner === 'nw' || corner === 'se'
-                                ? 'cursor-nwse-resize'
-                                : 'cursor-nesw-resize',
-                            )}
-                          >
-                            <span className="size-4 rounded-full border-2 border-primary bg-white shadow-md" />
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                        >
+                          <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,transparent_33.2%,rgb(255_255_255/0.45)_33.3%,transparent_33.5%,transparent_66.5%,rgb(255_255_255/0.45)_66.6%,transparent_66.8%),linear-gradient(to_bottom,transparent_33.2%,rgb(255_255_255/0.45)_33.3%,transparent_33.5%,transparent_66.5%,rgb(255_255_255/0.45)_66.6%,transparent_66.8%)]" />
+                          {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => (
+                            <span
+                              key={corner}
+                              data-crop-handle={corner}
+                              className={cn(
+                                'absolute flex size-11 items-center justify-center',
+                                corner.startsWith('n')
+                                  ? '-top-5.5'
+                                  : '-bottom-5.5',
+                                corner.endsWith('w')
+                                  ? '-left-5.5'
+                                  : '-right-5.5',
+                                corner === 'nw' || corner === 'se'
+                                  ? 'cursor-nwse-resize'
+                                  : 'cursor-nesw-resize',
+                              )}
+                            >
+                              <span className="size-4 rounded-full border-2 border-primary bg-white shadow-md" />
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
+              </Preview>
               <div className="flex min-w-0 flex-col gap-5">
-                <fieldset className="space-y-5" disabled={isProcessing}>
+                <fieldset
+                  className="grid gap-5 md:grid-cols-2"
+                  disabled={isProcessing}
+                >
                   <div className="space-y-2">
                     <h3 id="crop-presets" className="text-sm font-medium">
                       {t('imagesCropCropPresets')}
@@ -493,7 +501,7 @@ function CropImage() {
                   </p>
                 )}
                 <div className="flex flex-col gap-2 sm:flex-row-reverse @3xl:flex-col">
-                  <Button
+                  <WorkspaceAction
                     className="w-full sm:flex-1 @3xl:flex-none"
                     disabled={!valid || isProcessing}
                     onClick={() => void save()}
@@ -506,7 +514,7 @@ function CropImage() {
                     {isProcessing
                       ? t('imagesCropPreparingImage')
                       : t('imagesCropApplyEditsDownload')}
-                  </Button>
+                  </WorkspaceAction>
                   <Button
                     variant="ghost"
                     className="w-full sm:w-auto @3xl:w-full"

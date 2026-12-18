@@ -13,7 +13,8 @@ import {
 } from '@/hooks/useWorkspaceState'
 import { ToolLayout } from '@/components/ToolLayout'
 import { FileUpload } from '@/components/FileUpload'
-import { PDFNavigation } from '@/components/PDFNavigation'
+import { useDocument } from '@/components/pdf/useDocument'
+import { editors, PDFNavigation } from '@/components/PDFNavigation'
 import { useProcessing } from '@/contexts/ProcessingContext'
 import {
   PDFToolsContext,
@@ -154,6 +155,28 @@ function SortableFileItem({
 export const Route = createFileRoute('/pdfs')({
   component: PDFToolsLayout,
 })
+
+function OriginalNotice() {
+  const t = useTranslator()
+  const { edits } = useDocument()
+  if (
+    !edits.pages &&
+    !edits.items.length &&
+    !edits.covers.length &&
+    !edits.watermark.text.trim() &&
+    !Object.keys(edits.values).length &&
+    !edits.flatten
+  )
+    return null
+  return (
+    <p
+      role="status"
+      className="mb-3 rounded-md border border-warning bg-card p-3 text-sm"
+    >
+      {t('studioOriginalPDF')}
+    </p>
+  )
+}
 
 function PDFToolsLayout() {
   const t = useTranslator()
@@ -406,6 +429,9 @@ function PDFToolsLayout() {
           <p role="alert" className="text-sm text-destructive">
             {renderMessage(t, selectionError)}
           </p>
+        )}
+        {!merging && singleFile.length > 0 && !editors.includes(path ?? '') && (
+          <OriginalNotice />
         )}
         <Outlet />
       </ToolLayout>

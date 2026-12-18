@@ -1,3 +1,4 @@
+import { WorkspaceAction, Preview } from '@/components/WorkspaceSlots'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { messageFromError } from '@/i18n/MessageError'
@@ -5,7 +6,6 @@ import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTran
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input, Label } from '@/components/ui'
 import { useFileOperation } from '@/contexts/FileOperation'
@@ -114,7 +114,7 @@ function QRCodePage() {
   return (
     <>
       <Card>
-        <CardContent className="grid gap-6 p-4 sm:p-6 md:grid-cols-2">
+        <CardContent className="p-4 sm:p-6">
           <fieldset disabled={isProcessing} className="min-w-0 space-y-4">
             <legend className="mb-4 text-lg font-semibold">
               {t('utilitiesQrCreateAQRCode')}
@@ -294,31 +294,33 @@ function QRCodePage() {
                 {renderMessage(t, error)}
               </p>
             )}
-            <Button
+            <WorkspaceAction
               className="w-full sm:w-auto"
               disabled={isProcessing}
               onClick={() => void generate()}
             >
               {t('utilitiesQrGenerateAndDownloadQRCode')}
-            </Button>
+            </WorkspaceAction>
           </fieldset>
-          <div className="flex min-h-56 min-w-0 flex-col items-center justify-center gap-3 rounded-lg border bg-muted/40 p-4 md:sticky md:top-4 md:self-start">
-            {preview ? (
-              <img
-                src={preview.url}
-                alt={t('utilitiesQrGeneratedQRCode')}
-                className="h-auto w-full max-w-72 rounded-md bg-white shadow-card"
-              />
-            ) : (
-              <div className="flex aspect-square w-full max-w-72 items-center justify-center rounded-md border-2 border-dashed border-border p-6">
-                <p className="text-center text-sm text-muted-foreground">
-                  {started && problem
-                    ? renderMessage(t, problem)
-                    : t('utilitiesQrYourQRCodePreviewWillAppear')}
-                </p>
-              </div>
-            )}
-          </div>
+          <Preview>
+            <div className="flex min-w-0 justify-center">
+              {preview ? (
+                <img
+                  src={preview.url}
+                  alt={t('utilitiesQrGeneratedQRCode')}
+                  className="h-auto w-full max-w-56 rounded-md bg-white shadow-card"
+                />
+              ) : (
+                <div className="flex aspect-square w-full max-w-56 items-center justify-center rounded-md border-2 border-dashed border-border p-6">
+                  <p className="text-center text-sm text-muted-foreground">
+                    {started && problem
+                      ? renderMessage(t, problem)
+                      : t('utilitiesQrYourQRCodePreviewWillAppear')}
+                  </p>
+                </div>
+              )}
+            </div>
+          </Preview>
         </CardContent>
       </Card>
       <ResultCard

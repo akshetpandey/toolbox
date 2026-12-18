@@ -1,8 +1,15 @@
+import { SortableList, SortableItem } from '@/components/SortableList'
+import { WorkspaceAction, Preview } from '@/components/WorkspaceSlots'
 import { ChoiceCards } from '@/components/ui/choice-cards'
 import { audioFormatChoices } from '@/components/audioFormatChoices'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
-import { ClipEditor, isValidRange } from '@/components/ClipEditor'
+import {
+  Wave,
+  useWaveform,
+  ClipEditor,
+  isValidRange,
+} from '@/components/ClipEditor'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -269,71 +276,87 @@ export function MediaTool({ mode }: { mode: Mode }) {
           multiple={joining}
         >
           {joining ? (
-            <ol className="space-y-2" aria-label={t('mediaToolPlaybackOrder')}>
-              {files.map(({ id, file }, index) => (
-                <li
-                  key={id}
-                  className="flex min-w-0 items-start rounded-lg border bg-card p-1 ps-3 shadow-card"
-                >
-                  <div className="min-w-0 flex-1 pt-2.5">
-                    <p className="flex min-w-0 items-start gap-2 text-sm font-medium">
-                      <span className="mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
-                        {index + 1}
-                      </span>
-                      <span className="min-w-0 break-all">{file.name}</span>
-                    </p>
-                    <div className="flex min-w-0 items-center justify-between gap-2">
-                      <p className="ps-7 text-xs text-muted-foreground">
-                        {formatFileSize(file.size, t)}
+            <SortableList
+              items={files}
+              describe={(item) => item.file.name}
+              id={(item) => item.id}
+              onChange={updateFiles}
+            >
+              <ol
+                className="space-y-2"
+                aria-label={t('mediaToolPlaybackOrder')}
+              >
+                {files.map(({ id, file }, index) => (
+                  <SortableItem
+                    id={id}
+                    label={file.name}
+                    key={id}
+                    className="flex min-w-0 items-start rounded-lg border bg-card p-1 ps-3 shadow-card"
+                  >
+                    <div className="min-w-0 flex-1 pt-2.5">
+                      <p className="flex min-w-0 items-start gap-2 text-sm font-medium">
+                        <span className="mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 break-all">{file.name}</span>
                       </p>
-                      <div className="flex shrink-0">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="size-11 text-muted-foreground"
-                          aria-label={t('mediaToolMoveFileUp', {
-                            number: index + 1,
-                          })}
-                          disabled={isProcessing || index === 0}
-                          onClick={() => moveFile(index, -1)}
-                        >
-                          <ArrowUp aria-hidden="true" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="size-11 text-muted-foreground"
-                          aria-label={t('mediaToolMoveFileDown', {
-                            number: index + 1,
-                          })}
-                          disabled={isProcessing || index === files.length - 1}
-                          onClick={() => moveFile(index, 1)}
-                        >
-                          <ArrowDown aria-hidden="true" />
-                        </Button>
+                      <div className="flex min-w-0 items-center justify-between gap-2">
+                        <p className="ps-7 text-xs text-muted-foreground">
+                          {formatFileSize(file.size, t)}
+                        </p>
+                        <div className="flex shrink-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-11 text-muted-foreground"
+                            aria-label={t('mediaToolMoveFileUp', {
+                              number: index + 1,
+                            })}
+                            disabled={isProcessing || index === 0}
+                            onClick={() => moveFile(index, -1)}
+                          >
+                            <ArrowUp aria-hidden="true" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-11 text-muted-foreground"
+                            aria-label={t('mediaToolMoveFileDown', {
+                              number: index + 1,
+                            })}
+                            disabled={
+                              isProcessing || index === files.length - 1
+                            }
+                            onClick={() => moveFile(index, 1)}
+                          >
+                            <ArrowDown aria-hidden="true" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
-                    aria-label={t('mediaToolRemoveFile', {
-                      number: index + 1,
-                    })}
-                    disabled={isProcessing}
-                    onClick={() =>
-                      updateFiles(files.filter((entry) => entry.id !== id))
-                    }
-                  >
-                    <X aria-hidden="true" />
-                  </Button>
-                </li>
-              ))}
-            </ol>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
+                      aria-label={t('mediaToolRemoveFile', {
+                        number: index + 1,
+                      })}
+                      disabled={isProcessing}
+                      onClick={() =>
+                        updateFiles(files.filter((entry) => entry.id !== id))
+                      }
+                    >
+                      <X aria-hidden="true" />
+                    </Button>
+                  </SortableItem>
+                ))}
+              </ol>
+            </SortableList>
+          ) : !trimming && files[0] ? (
+            <AudioPreview key={files[0].id} file={files[0].file} />
           ) : undefined}
         </FileUpload>
       }
@@ -363,16 +386,20 @@ export function MediaTool({ mode }: { mode: Mode }) {
             </p>
           )}
           {trimming && files[0] && (
-            <ClipEditor
-              key={files[0].id}
-              file={files[0].file}
-              duration={duration}
-              onDuration={setDuration}
-              range={range}
-              invalid={invalidRange}
-              disabled={isProcessing}
-              onChange={updateSettings}
-            />
+            <Preview>
+              <div className="mx-auto flex max-w-3xl flex-col gap-4">
+                <ClipEditor
+                  key={files[0].id}
+                  file={files[0].file}
+                  duration={duration}
+                  onDuration={setDuration}
+                  range={range}
+                  invalid={invalidRange}
+                  disabled={isProcessing}
+                  onChange={updateSettings}
+                />
+              </div>
+            </Preview>
           )}
           {!video && (
             <ChoiceCards<AudioFormat>
@@ -415,13 +442,13 @@ export function MediaTool({ mode }: { mode: Mode }) {
               {t('mediaToolProcessingCancelledYouCanTryAgain')}
             </p>
           )}
-          <Button
+          <WorkspaceAction
             className="min-h-11 w-full sm:w-auto sm:self-end"
             disabled={isProcessing || !ready}
             onClick={() => void process()}
           >
             {trimming ? t('mediaToolCreateAudioClip') : title}
-          </Button>
+          </WorkspaceAction>
         </CardContent>
       </Card>
       <ResultCard
@@ -430,5 +457,34 @@ export function MediaTool({ mode }: { mode: Mode }) {
         onReset={() => updateFiles([])}
       />
     </ToolLayout>
+  )
+}
+
+function AudioPreview({ file }: { file: File }) {
+  const t = useTranslator()
+  const ref = useRef<HTMLAudioElement>(null)
+  const [duration, setDuration] = useState(0)
+  const wave = useWaveform(file, duration)
+  useEffect(() => {
+    const url = URL.createObjectURL(file)
+    if (ref.current) ref.current.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+  return (
+    <div className="mx-auto max-w-xl space-y-3 rounded-xl bg-card p-5 shadow-card">
+      {wave && (
+        <div className="relative h-24">
+          <Wave peaks={wave.peaks} />
+        </div>
+      )}
+      <audio
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        controls
+        preload="metadata"
+        ref={ref}
+        aria-label={t('mediaToolPreviewAudio')}
+        className="mx-auto w-full max-w-xl"
+      />
+    </div>
   )
 }

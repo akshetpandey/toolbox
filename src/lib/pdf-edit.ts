@@ -112,6 +112,17 @@ export async function organizePDF(file: Blob, edits: PDFPageEdit[]) {
     )
   )
     throw new MessageError('pdfEditThePageSelectionIsInvalid')
+  // Keep the same catalog and widget references when reordering a form.
+  if (edits.length === count) {
+    const pages = source.getPages()
+    for (let i = count - 1; i >= 0; i--) source.removePage(i)
+    for (const { index, rotation } of edits) {
+      const page = pages[index]
+      page.setRotation(degrees((page.getRotation().angle + rotation) % 360))
+      source.addPage(page)
+    }
+    return savePDF(source)
+  }
   const output = await PDFDocument.create()
   const copied = await output.copyPages(
     source,

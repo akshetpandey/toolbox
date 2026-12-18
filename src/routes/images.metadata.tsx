@@ -1,10 +1,10 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { useFileOperation } from '@/contexts/FileOperation'
 import { createFileRoute } from '@tanstack/react-router'
 import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Loader2, Settings, Info, ShieldOff } from 'lucide-react'
 import { formatFileSize } from '@/lib/imagemagick'
 import { downloadBlob } from '@/lib/shared'
@@ -174,7 +174,7 @@ function MetadataPage() {
                 {t('imagesMetadataAvailableForJPEGPNGWebPAnd')}
               </p>
               {supportsRemoval && (
-                <Button
+                <WorkspaceAction
                   onClick={() => void handleStripMetadata()}
                   disabled={isStrippingMetadata || isProcessing}
                   className="h-auto min-h-11 w-full whitespace-normal sm:w-auto"
@@ -187,7 +187,7 @@ function MetadataPage() {
                   {isStrippingMetadata
                     ? t('imagesMetadataRemovingMetadata')
                     : t('imagesMetadataDownloadWithoutMetadata')}
-                </Button>
+                </WorkspaceAction>
               )}
             </div>
           )}

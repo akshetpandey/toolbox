@@ -68,7 +68,7 @@ export interface ArchiveToolsContextType {
   compressFiles: () => Promise<void>
   decompressArchive: (password?: string) => Promise<void>
   downloadExtractedFile: (file: ExtractedFile) => void
-  downloadAllFiles: () => Promise<void>
+  downloadAllFiles: (excluded?: ReadonlySet<number>) => Promise<void>
 }
 
 const ArchiveToolsContext = createContext<ArchiveToolsContextType | undefined>(
@@ -191,7 +191,10 @@ export function ArchiveToolsProvider({ children }: { children: ReactNode }) {
     (files: ExtractedFile[]) => {
       extractedRef.current = files
       updateExtractedFiles(files)
-      invalidateWorkspaceState(['result.archives.extractedZip'])
+      invalidateWorkspaceState([
+        'result.archives.extractedZip',
+        'archives.excluded',
+      ])
     },
     [updateExtractedFiles],
   )
@@ -279,34 +282,38 @@ export function ArchiveToolsProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
-  const downloadAllFiles = useCallback(async () => {
-    if (!extractedFiles.length || !isInitialized) return
-    if (extractedZip) {
-      downloadBlob(extractedZip.blob, extractedZip.filename)
-      return
-    }
-    const files: ArchiveFile[] = extractedFiles
-      .filter((file) => !file.isDirectory)
-      .map((file) => ({
-        file: new File([file.data.slice()], file.name),
-        name: file.name,
-        size: file.size,
-        type: 'application/octet-stream',
-      }))
-    const compressed = await runArchiveOperation(() =>
-      archiveProcessor.compress(files, 'zip', 'extracted_files'),
-    )
-    if (!mounted.current || extractedRef.current !== extractedFiles) return
-    const blob = new Blob([compressed.slice()], { type: 'application/zip' })
-    setExtractedZip({ blob, filename: 'extracted_files.zip' })
-    downloadBlob(blob, 'extracted_files.zip')
-  }, [
-    extractedFiles,
-    isInitialized,
-    extractedZip,
-    archiveProcessor,
-    setExtractedZip,
-  ])
+  const downloadAllFiles = useCallback(
+    async (excluded?: ReadonlySet<number>) => {
+      if (!extractedFiles.length || !isInitialized) return
+      if (!excluded?.size && extractedZip) {
+        downloadBlob(extractedZip.blob, extractedZip.filename)
+        return
+      }
+      const files: ArchiveFile[] = extractedFiles
+        .filter((file, i) => !file.isDirectory && !excluded?.has(i))
+        .map((file) => ({
+          file: new File([file.data.slice()], file.name),
+          name: file.name,
+          size: file.size,
+          type: 'application/octet-stream',
+        }))
+      const compressed = await runArchiveOperation(() =>
+        archiveProcessor.compress(files, 'zip', 'extracted_files'),
+      )
+      if (!mounted.current || extractedRef.current !== extractedFiles) return
+      const blob = new Blob([compressed.slice()], { type: 'application/zip' })
+      if (!excluded?.size)
+        setExtractedZip({ blob, filename: 'extracted_files.zip' })
+      downloadBlob(blob, 'extracted_files.zip')
+    },
+    [
+      extractedFiles,
+      isInitialized,
+      extractedZip,
+      archiveProcessor,
+      setExtractedZip,
+    ],
+  )
 
   const value: ArchiveToolsContextType = {
     archiveProcessor,

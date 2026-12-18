@@ -21,9 +21,14 @@ export interface PDFRedaction {
   height: number
 }
 
+export interface MarkerStroke {
+  page: number
+  points: { x: number; y: number }[]
+  thickness: number
+}
 export async function redactPDF(
   file: Blob,
-  areas: PDFRedaction[],
+  areas: (PDFRedaction | MarkerStroke)[],
   signal: AbortSignal,
   onPage: (page: number, count: number) => void,
 ) {
@@ -34,8 +39,23 @@ export async function redactPDF(
   const source = await openBrowserPDF(file)
   try {
     if (
-      areas.some(
-        ({ page, x, y, width, height }) =>
+      areas.some((area) => {
+        const { page } = area
+        if ('points' in area)
+          return (
+            !Number.isInteger(page) ||
+            page < 1 ||
+            page > source.numPages ||
+            !Number.isFinite(area.thickness) ||
+            area.thickness <= 0 ||
+            !area.points.length ||
+            area.points.some(
+              ({ x, y }) =>
+                ![x, y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1),
+            )
+          )
+        const { x, y, width, height } = area
+        return (
           !Number.isInteger(page) ||
           page < 1 ||
           page > source.numPages ||
@@ -45,8 +65,9 @@ export async function redactPDF(
           width <= 0 ||
           height <= 0 ||
           x + width > 1.000001 ||
-          y + height > 1.000001,
-      )
+          y + height > 1.000001
+        )
+      })
     )
       throw new MessageError('pdfPrivacyOneOrMoreRedactionAreasAre')
 
@@ -65,6 +86,29 @@ export async function redactPDF(
         context.fillStyle = '#000'
         for (const area of areas) {
           if (area.page !== page) continue
+          if ('points' in area) {
+            const [start, ...rest] = area.points
+            // Round caps include the full ends of every stroke, even a tap.
+            const radius = (area.thickness * canvas.width) / 2
+            context.beginPath()
+            context.arc(
+              start.x * canvas.width,
+              start.y * canvas.height,
+              radius,
+              0,
+              Math.PI * 2,
+            )
+            context.fill()
+            context.beginPath()
+            context.lineWidth = radius * 2
+            context.lineJoin = context.lineCap = 'round'
+            context.strokeStyle = '#000'
+            context.moveTo(start.x * canvas.width, start.y * canvas.height)
+            for (const point of rest)
+              context.lineTo(point.x * canvas.width, point.y * canvas.height)
+            context.stroke()
+            continue
+          }
           const left = Math.floor(area.x * canvas.width)
           const top = Math.floor(area.y * canvas.height)
           const right = Math.ceil((area.x + area.width) * canvas.width)

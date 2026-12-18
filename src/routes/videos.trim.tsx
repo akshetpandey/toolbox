@@ -1,8 +1,8 @@
+import { WorkspaceAction, Preview } from '@/components/WorkspaceSlots'
 import { message } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { Button } from '@/components/ui/button'
 import { ClipEditor, isValidRange } from '@/components/ClipEditor'
 import { Card, CardContent } from '@/components/ui/card'
 import { ResultCard } from '@/components/ResultCard'
@@ -60,20 +60,24 @@ function VideoTrimComponent() {
             {t('videosTrimChooseTheSectionToKeepYour')}
           </p>
           {action.selectedFile && (
-            <ClipEditor
-              key={action.selectedFile.preview}
-              file={action.selectedFile.file}
-              videoURL={action.selectedFile.preview}
-              animation={!!action.selectedFile.animation}
-              duration={duration}
-              range={current}
-              invalid={duration > 0 && invalid}
-              disabled={action.busy || !duration}
-              onChange={(update) => {
-                setRange({ ...current, ...update })
-                action.clearResult()
-              }}
-            />
+            <Preview>
+              <div className="mx-auto flex max-w-3xl flex-col gap-4">
+                <ClipEditor
+                  key={action.selectedFile.preview}
+                  file={action.selectedFile.file}
+                  videoURL={action.selectedFile.preview}
+                  animation={!!action.selectedFile.animation}
+                  duration={duration}
+                  range={current}
+                  invalid={duration > 0 && invalid}
+                  disabled={action.busy || !duration}
+                  onChange={(update) => {
+                    setRange({ ...current, ...update })
+                    action.clearResult()
+                  }}
+                />
+              </div>
+            </Preview>
           )}
           <p className="text-sm text-muted-foreground">
             {t('videosTrimTheClipKeepsItsOriginalFormat')}
@@ -83,7 +87,7 @@ function VideoTrimComponent() {
             error={action.error}
             diagnostic={action.diagnostic}
           />
-          <Button
+          <WorkspaceAction
             className="min-h-11 w-full sm:w-auto sm:self-end"
             disabled={action.busy || !source || duration <= 0 || invalid}
             onClick={() =>
@@ -108,7 +112,7 @@ function VideoTrimComponent() {
             {action.isProcessing
               ? t('videosTrimTrimming')
               : t('videosTrimCreateClip')}
-          </Button>
+          </WorkspaceAction>
         </CardContent>
       </Card>
       <ResultCard

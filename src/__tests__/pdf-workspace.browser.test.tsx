@@ -58,18 +58,27 @@ test('a typed signature is embedded on the chosen rotated page while other pages
     target: { files: [file] },
   })
   await screen.findByText('signature.pdf')
-  await userEvent.fill(screen.getByLabelText('Signature name'), 'Jordan Rivera')
+  await userEvent.fill(
+    await screen.findByLabelText('Signature name'),
+    'Jordan Rivera',
+  )
   await userEvent.fill(screen.getByLabelText('Page', { exact: true }), '2')
+  await screen.findByRole('img', { name: 'Preview of PDF page 2' })
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Place signature 1' }),
+  )
+  await screen.findByRole('button', { name: 'Done' })
   const outputs: Blob[] = []
   const createObjectURL = URL.createObjectURL.bind(URL)
   vi.spyOn(URL, 'createObjectURL').mockImplementation((value) => {
-    if (value instanceof Blob) outputs.push(value)
+    if (value instanceof Blob && value.type === 'application/pdf')
+      outputs.push(value)
     return createObjectURL(value)
   })
   await userEvent.click(
     screen.getByRole('button', { name: 'Add signature and download' }),
   )
-  await screen.findByText('Typed signature on page 2')
+  await screen.findByText('Signed on page 2')
   expect(outputs).toHaveLength(1)
   const signed = await PDFDocument.load(await outputs[0].arrayBuffer())
   expect(

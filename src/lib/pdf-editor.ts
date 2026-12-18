@@ -24,6 +24,8 @@ export interface PDFMark {
   y: number
   width: number
   height: number
+  bold?: boolean
+  color?: string
   fontSize: number
 }
 
@@ -84,7 +86,7 @@ export async function readPDFForm(file: Blob) {
 }
 
 /** Map coordinates in the displayed crop box back to the PDF's unrotated page. */
-function displayPosition(page: PDFPage, left: number, bottom: number) {
+export function displayPosition(page: PDFPage, left: number, bottom: number) {
   const crop = page.getCropBox()
   const rotation = ((page.getRotation().angle % 360) + 360) % 360
   let x = left
@@ -177,6 +179,9 @@ export async function editPDF(
   if (changes.length) form.updateFieldAppearances(font)
   if (flatten) form.flatten()
 
+  const bold = marks.some((m) => m.bold)
+    ? await embedPDFFont(document, signal, true)
+    : undefined
   for (const mark of marks) {
     signal.throwIfAborted()
     const page = document.getPages()[mark.page - 1]
@@ -208,10 +213,12 @@ export async function editPDF(
     if (mark.type === 'text') {
       const text = mark.text.trim().replace(/[\r\n]+/g, ' ')
       if (!text || !font) throw new MessageError('pdfEditorEnterTheTextToAdd')
+      const face = mark.bold && bold ? bold : font
+      const ink = Number.parseInt(mark.color?.slice(1) ?? '000000', 16)
       const size = Math.min(
         mark.fontSize,
         height / 1.2,
-        width / font.widthOfTextAtSize(text, 1),
+        width / face.widthOfTextAtSize(text, 1),
       )
       if (size < 4) throw new MessageError('pdfEditorTheAddedTextIsTooLong')
       const position = displayPosition(page, left, bottom + height - size)
@@ -219,9 +226,13 @@ export async function editPDF(
         x: position.x,
         y: position.y,
         size,
-        font,
+        font: face,
         rotate: degrees(rotation),
-        color: rgb(0, 0, 0),
+        color: rgb(
+          (ink >> 16) / 255,
+          ((ink >> 8) & 255) / 255,
+          (ink & 255) / 255,
+        ),
       })
     } else if (mark.type === 'check') {
       const points = [

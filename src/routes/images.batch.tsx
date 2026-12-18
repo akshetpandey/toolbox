@@ -1,3 +1,4 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { ImageFormatChoices } from '@/components/ImageFormatChoices'
 import { ChoiceCards } from '@/components/ui/choice-cards'
 import { renderMessage, message } from '@/i18n/messages'
@@ -6,7 +7,6 @@ import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTran
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -256,7 +256,7 @@ function BatchImages() {
               </ul>
             </details>
           )}
-          <Button
+          <WorkspaceAction
             className="w-full sm:w-auto"
             disabled={isProcessing || !batchFiles.length || !valid}
             onClick={() => void process()}
@@ -264,7 +264,7 @@ function BatchImages() {
             {isProcessing
               ? t('imagesBatchProcessingImages')
               : t('imagesBatchProcessImagesDownloadZIP')}
-          </Button>
+          </WorkspaceAction>
         </CardContent>
       </Card>
       <ResultCard

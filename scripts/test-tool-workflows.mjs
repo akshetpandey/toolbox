@@ -92,7 +92,7 @@ async function checkLanguagePicker(browser, origin) {
     assert.equal(page.url(), origin + '/ar/images/resize' + suffix)
     await page.waitForFunction(() => document.documentElement.dir === 'rtl')
     await uploaded.waitFor()
-    await page.locator('aside a[href="/ar"]').waitFor()
+    await page.locator('aside nav a[href="/ar"]').waitFor()
     const explicit = await context.newPage()
     explicit.on('pageerror', (error) => errors.push(error.message))
     await context.addCookies([
@@ -123,7 +123,7 @@ async function checkLanguagePicker(browser, origin) {
 
     await picker(qr).selectOption('pt-BR')
     await checkLanguage(qr, '/pt-br/utilities/qr', 'pt-BR')
-    await qr.locator('aside a[href="/pt-br"]').click()
+    await qr.locator('aside nav a[href="/pt-br"]').click()
     await checkLanguage(qr, '/pt-br', 'pt-BR')
     // A full document navigation would discard the in-memory QR settings.
     await qr.locator('main a[href="/pt-br/utilities/qr"]').click()

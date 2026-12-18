@@ -1,3 +1,4 @@
+import { WorkspaceAction, Preview } from '@/components/WorkspaceSlots'
 import { renderMessage, message, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -1328,21 +1329,23 @@ function RedactPage() {
             </p>
           </div>
           {selectedFile ? (
-            <div className="min-w-0 rounded-lg border border-border bg-muted/20 p-2 sm:p-4 flex justify-center">
-              <canvas
-                ref={canvasRef}
-                aria-label={t('imagesRedactImageRedactionCanvas')}
-                className="max-w-full max-h-125 border border-border/50 rounded touch-none"
-                style={{ touchAction: 'none', cursor: canvasCursor }}
-                onMouseDown={handleCanvasMouseDown}
-                onMouseMove={handleCanvasMouseMove}
-                onMouseUp={handleCanvasMouseUp}
-                onMouseLeave={handleCanvasMouseUp}
-                onTouchStart={handleCanvasTouchStart}
-                onTouchMove={handleCanvasTouchMove}
-                onTouchEnd={handleCanvasTouchEnd}
-              />
-            </div>
+            <Preview>
+              <div className="flex min-w-0 justify-center">
+                <canvas
+                  ref={canvasRef}
+                  aria-label={t('imagesRedactImageRedactionCanvas')}
+                  className="max-w-full max-h-125 border border-border/50 rounded touch-none"
+                  style={{ touchAction: 'none', cursor: canvasCursor }}
+                  onMouseDown={handleCanvasMouseDown}
+                  onMouseMove={handleCanvasMouseMove}
+                  onMouseUp={handleCanvasMouseUp}
+                  onMouseLeave={handleCanvasMouseUp}
+                  onTouchStart={handleCanvasTouchStart}
+                  onTouchMove={handleCanvasTouchMove}
+                  onTouchEnd={handleCanvasTouchEnd}
+                />
+              </div>
+            </Preview>
           ) : (
             <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
               {t('imagesRedactSelectAnImageToStartRedacting')}
@@ -1447,7 +1450,7 @@ function RedactPage() {
               </Button>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button
+              <WorkspaceAction
                 onClick={() => void downloadRedactedImage()}
                 disabled={
                   isProcessing || isExporting || redactionAreas.length === 0
@@ -1460,7 +1463,7 @@ function RedactPage() {
                 <span className="min-w-0 wrap-break-word">
                   {t('imagesRedactDownload')}
                 </span>
-              </Button>
+              </WorkspaceAction>
               <Button
                 onClick={() => void downloadRedactedImageWithMetadataStripped()}
                 disabled={

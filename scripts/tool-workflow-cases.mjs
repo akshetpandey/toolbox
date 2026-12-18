@@ -234,10 +234,22 @@ export const workflows = {
     await fill(page, 'Full name', 'Taylor Morgan')
     await field(page, 'Accept terms').check()
     await select(page, 'Department', 'Research')
-    await select(page, 'Delivery', 'Email')
+    await page.getByText('Form fields (4)', { exact: true }).click()
+    await page
+      .locator('.pdf-form')
+      .getByLabel('Delivery', { exact: true })
+      .selectOption('Email')
+    await page.getByText('Form fields (4)', { exact: true }).click()
+    await click(page, 'Text')
+    const sheet = page.locator('.pdf-sheet')
+    await sheet.click({
+      position: {
+        x: 40,
+        y: Math.floor((await sheet.boundingBox()).height * 0.7),
+      },
+    })
     await fill(page, 'Text to add', 'Reviewed by Taylor')
-    await fill(page, 'Top %', '70')
-    await click(page, 'Add to page')
+    await click(page, 'Done')
     await capture(
       'edit',
       page.getByRole('img', { name: 'Preview of PDF page 1' }),
@@ -352,7 +364,7 @@ export const workflows = {
     assert.deepEqual([result.width, result.height], [540, 960])
     between(result.duration, 4.9, 5.1)
 
-    await select(page, 'Output format', 'gif')
+    await page.getByRole('radio', { name: /^gif/i }).check()
     await select(page, 'Video size', 'custom')
     await fill(page, 'Width (pixels)', '81')
     await fill(page, 'Height (pixels)', '144')
@@ -360,14 +372,14 @@ export const workflows = {
     await select(page, 'Frame rate (fps)', '5')
     await field(page, 'Loop animation continuously').uncheck()
     assert.equal(await field(page, 'Audio codec').count(), 0)
-    await capture('edit', field(page, 'Output format'))
+    await capture('edit', page.getByRole('group', { name: 'Output format' }))
     const gif = await run(page, 'Convert to GIF')
     assert.match(gif.name, /\.gif$/)
     assert.equal(gif.bytes.toString('ascii', 0, 3), 'GIF')
     assert(!gif.bytes.includes('NETSCAPE2.0'), 'Play-once GIF must not loop')
     assert.equal((await imageInfo(page, gif.bytes, 'image/gif')).width, 81)
 
-    await select(page, 'Output format', 'apng')
+    await page.getByRole('radio', { name: /^apng/i }).check()
     await field(page, 'Loop animation continuously').check()
     const apng = await run(page, 'Convert to APNG')
     assert.match(apng.name, /\.apng$/)
@@ -387,7 +399,7 @@ export const workflows = {
     between(frameCount, 24, 26)
     assert.equal((await imageInfo(page, apng.bytes, 'image/png')).width, 81)
 
-    await select(page, 'Output format', 'webp')
+    await page.getByRole('radio', { name: /^webp/i }).check()
     const webp = await run(page, 'Convert to WEBP')
     assert(webp.bytes.includes('ANIM'), 'WebP must contain animation frames')
 
@@ -400,11 +412,9 @@ export const workflows = {
       const info = await videoInfo(page, video.bytes)
       assert.deepEqual([info.width, info.height], [82, 144])
       between(info.duration, 4.9, 5.25)
-      await select(
-        page,
-        'Output format',
-        name.endsWith('.gif') ? 'apng' : 'gif',
-      )
+      await page
+        .getByRole('radio', { name: name.endsWith('.gif') ? /^APNG/ : /^GIF/ })
+        .check()
       const converted = await run(
         page,
         name.endsWith('.gif') ? 'Convert to APNG' : 'Convert to GIF',
@@ -591,12 +601,22 @@ export const workflows = {
   },
   '/pdfs/redact': async (page, f, capture) => {
     await upload(page, f.report)
-    await page.getByText('Enter an exact area', { exact: true }).click()
-    await fill(page, 'Left %', '5')
-    await fill(page, 'Top %', '10')
-    await fill(page, 'Width %', '65')
-    await fill(page, 'Height %', '5')
-    await click(page, 'Add redaction area')
+    const sheet = page.locator('.pdf-sheet')
+    await sheet.waitFor()
+    await sheet.scrollIntoViewIfNeeded()
+    const box = await sheet.boundingBox()
+    const point = (x, y) =>
+      page.mouse.move(box.x + x * box.width, box.y + y * box.height)
+    await point(0.05, 0.1)
+    await page.mouse.down()
+    await point(0.7, 0.15)
+    await page.mouse.up()
+    await click(page, 'Marker')
+    await point(0.1, 0.22)
+    await page.mouse.down()
+    await point(0.5, 0.23)
+    await page.mouse.up()
+    await visible(page, '2 on this page · 2 total')
     await capture(
       'edit',
       page.getByRole('img', { name: 'Preview of PDF page 1' }),
@@ -611,6 +631,8 @@ export const workflows = {
     await upload(page, f.report)
     await fill(page, 'Signature name', 'Jordan Rivera')
     await fill(page, 'Page', '4')
+    await page.getByRole('img', { name: 'Preview of PDF page 4' }).waitFor()
+    await click(page, 'Place signature 1')
     const { bytes } = await run(page, 'Add signature and download')
     const pages = await pdfPages(bytes)
     assert.equal(pages.length, 6)
@@ -650,6 +672,12 @@ export const workflows = {
       const { bytes } = await download(page, () => upload(page, file))
       assert.match((await pdfText(bytes)).join(' '), text)
     }
+    await select(page, 'Page size', 'a4')
+    await page.getByRole('img', { name: 'Preview of PDF page 1' }).waitFor()
+    const a4 = await run(page, 'Download PDF')
+    const firstPage = (await pdfPages(a4.bytes))[0]
+    between(firstPage.getWidth(), 594, 596)
+    between(firstPage.getHeight(), 841, 843)
   },
   '/archives/compress': async (page, f) => {
     await upload(
@@ -684,6 +712,11 @@ export const workflows = {
     const files = unzipSync(bytes)
     assert(Buffer.from(files['records/apollo.jpg']).equals(f.photo.buffer))
     assert(Buffer.from(files[f.report.name]).equals(f.report.buffer))
+    await field(page, f.report.name).uncheck()
+    const partial = await run(page, 'Download selection as ZIP')
+    const subset = unzipSync(partial.bytes)
+    assert(!Object.hasOwn(subset, f.report.name))
+    assert(Buffer.from(subset['records/apollo.jpg']).equals(f.photo.buffer))
   },
   '/utilities/hash': async (page, f) => {
     await upload(page, f.video)

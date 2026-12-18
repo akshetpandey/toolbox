@@ -4,7 +4,7 @@ import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTran
 import { useFileOperation } from '@/contexts/FileOperation'
 import { createFileRoute } from '@tanstack/react-router'
 import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { useUtilities } from '@/contexts/UtilitiesContext'
 import { useProcessing } from '@/contexts/ProcessingContext'
 import { formatFileSize, stripFileMetadata } from '@/lib/metadata'
@@ -166,7 +166,7 @@ function MetadataExtractionPage() {
                 {t('utilitiesMetadataCreateACopyWithEmbeddedEXIF')}
               </p>
               {supportsRemoval && (
-                <Button
+                <WorkspaceAction
                   onClick={() => void handleStripMetadata()}
                   disabled={isStrippingMetadata || isProcessing}
                   className="h-auto min-h-11 w-full whitespace-normal sm:w-auto"
@@ -179,7 +179,7 @@ function MetadataExtractionPage() {
                   {isStrippingMetadata
                     ? t('utilitiesMetadataRemovingMetadata')
                     : t('utilitiesMetadataDownloadWithoutMetadata')}
-                </Button>
+                </WorkspaceAction>
               )}
             </div>
             {stripError && (

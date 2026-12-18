@@ -2,7 +2,7 @@ import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTran
 import { useTranslator as useShellTranslator } from '@/i18n/LocaleContext'
 import { useLayoutEffect, useRef } from 'react'
 import { useLocation } from '@tanstack/react-router'
-import type { LucideIcon } from 'lucide-react'
+import { ChevronDown, type LucideIcon } from 'lucide-react'
 import { getToolCatalog } from '@/lib/toolCatalog'
 import { cn } from '@/lib/utils'
 
@@ -20,10 +20,6 @@ interface ResponsiveTabsProps {
   className?: string
 }
 
-/**
- * Sibling tools as a scrollable row of chips on phones and tablets. The
- * desktop sidebar already lists them, so the row hides at xl.
- */
 export function ResponsiveTabs({
   tabs,
   currentTab,
@@ -55,23 +51,21 @@ export function ResponsiveTabs({
     const scroller = list.current
     const current = scroller?.querySelector<HTMLElement>('[aria-current]')
     if (!scroller || !current) return
-    const start = current.offsetLeft - scroller.offsetLeft
-    const end = start + current.offsetWidth
-    if (
-      start < scroller.scrollLeft ||
-      end > scroller.scrollLeft + scroller.clientWidth
-    )
-      scroller.scrollLeft = start - 16
+    const bounds = current.getBoundingClientRect()
+    const row = scroller.getBoundingClientRect()
+    if (bounds.left < row.left || bounds.right > row.right)
+      scroller.scrollLeft +=
+        bounds.left - row.left - (row.width - bounds.width) / 2
   }, [currentTab])
   if (tabs.length < 2) return null
   return (
     <nav
       aria-label={t('responsiveTabsTool')}
-      className={`relative -mx-4 sm:-mx-6 lg:-mx-8 xl:hidden ${className}`}
+      className={`relative flex items-center border-b bg-card ${className}`}
     >
       <div
         ref={list}
-        className="scrollbar-hide flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 sm:px-6 lg:px-8"
+        className="flex flex-1 gap-1 overflow-x-auto px-2 py-1 [scrollbar-width:thin] sm:px-4"
       >
         {ordered.map((tab) => {
           const active = tab.value === currentTab
@@ -85,10 +79,10 @@ export function ResponsiveTabs({
                 if (!active) onTabChange(tab.value)
               }}
               className={cn(
-                'inline-flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:opacity-50',
+                'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:opacity-50',
                 active
-                  ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                  : 'border-border bg-card text-muted-foreground shadow-card hover:border-primary/40 hover:text-foreground',
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
               <tab.icon aria-hidden="true" className="size-4" />
@@ -98,10 +92,25 @@ export function ResponsiveTabs({
           )
         })}
       </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l from-background to-transparent rtl:bg-gradient-to-r"
-      />
+      {ordered.length > 4 && (
+        <label className="relative grid size-11 shrink-0 cursor-pointer place-items-center border-s text-muted-foreground focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
+          <ChevronDown aria-hidden="true" className="size-4" />
+          <select
+            aria-label={shellT('toolSidebarChooseATool')}
+            title={shellT('toolSidebarChooseATool')}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+            disabled={isProcessing}
+            value={currentTab}
+            onChange={(e) => onTabChange(e.target.value)}
+          >
+            {ordered.map((tab) => (
+              <option key={tab.value} value={tab.value} disabled={tab.disabled}>
+                {tab.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </nav>
   )
 }

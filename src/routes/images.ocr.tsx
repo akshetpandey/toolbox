@@ -1,3 +1,4 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { MessageError, messageFromError } from '@/i18n/MessageError'
@@ -108,12 +109,12 @@ function ImageOCRPage() {
             />
           )}
           <div className="flex flex-wrap gap-2">
-            <Button
+            <WorkspaceAction
               disabled={!selectedFile || isProcessing}
               onClick={() => void recognize()}
             >
               {t('imagesOcrRecognizeText')}
-            </Button>
+            </WorkspaceAction>
             {status && (
               <Button
                 variant="outline"

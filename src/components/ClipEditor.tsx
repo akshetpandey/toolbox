@@ -119,7 +119,7 @@ function Frames({
   )
 }
 
-function Wave({ peaks }: { peaks: Float32Array }) {
+export function Wave({ peaks }: { peaks: Float32Array }) {
   const t = useWorkspaceTranslator()
   const scale = 42 / Math.max(0.01, ...peaks)
   return (
@@ -145,37 +145,10 @@ function Wave({ peaks }: { peaks: Float32Array }) {
   )
 }
 
-export function ClipEditor({
-  file,
-  videoURL,
-  animation,
-  duration,
-  onDuration,
-  range,
-  onChange,
-  invalid,
-  disabled,
-}: Props) {
-  const t = useWorkspaceTranslator()
-  const [failed, setFailed] = useState(false)
+export function useWaveform(file: File, duration: number, video = false) {
   const [wave, setWave] = useState<Waveform | null>()
-  const player = useRef<HTMLMediaElement | null>(null)
-  const playhead = useRef<HTMLSpanElement>(null)
-  const video = videoURL !== undefined
-  const start = Math.min(duration, Math.max(0, Number(range.start) || 0))
-  const end = Math.max(
-    start,
-    Math.min(duration, range.end ? Number(range.end) || 0 : duration),
-  )
-  const fraction = (seconds: number) => `${(seconds / duration) * 100}%`
-  const step = Math.min(0.001, duration)
-
   useEffect(() => {
     if (video) return
-    const audio = player.current
-    if (!audio) return
-    const url = URL.createObjectURL(file)
-    audio.src = url
     const controller = new AbortController()
     const { signal } = controller
     void runMediaJob({ kind: 'waveform', file }, signal).then(
@@ -188,7 +161,6 @@ export function ClipEditor({
     )
     return () => {
       controller.abort()
-      URL.revokeObjectURL(url)
     }
   }, [file, video])
 
@@ -206,6 +178,43 @@ export function ClipEditor({
     return () => controller.abort()
   }, [duration, file, video, wave])
 
+  return wave
+}
+
+export function ClipEditor({
+  file,
+  videoURL,
+  animation,
+  duration,
+  onDuration,
+  range,
+  onChange,
+  invalid,
+  disabled,
+}: Props) {
+  const t = useWorkspaceTranslator()
+  const [failed, setFailed] = useState(false)
+
+  const player = useRef<HTMLMediaElement | null>(null)
+  const playhead = useRef<HTMLSpanElement>(null)
+  const video = videoURL !== undefined
+  const wave = useWaveform(file, duration, video)
+  const start = Math.min(duration, Math.max(0, Number(range.start) || 0))
+  const end = Math.max(
+    start,
+    Math.min(duration, range.end ? Number(range.end) || 0 : duration),
+  )
+  const fraction = (seconds: number) => `${(seconds / duration) * 100}%`
+  const step = Math.min(0.001, duration)
+
+  useEffect(() => {
+    if (video) return
+    const audio = player.current
+    if (!audio) return
+    const url = URL.createObjectURL(file)
+    audio.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [file, video])
   useEffect(() => {
     if (wave?.duration && Number.isFinite(wave.duration))
       onDuration?.(wave.duration)
