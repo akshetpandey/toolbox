@@ -159,6 +159,11 @@ function mp4VideoDuration(bytes) {
       const { start } = child(track, 'hdlr')
       return bytes.toString('ascii', start + 8, start + 12) === 'vide'
     })
+  // Count real samples independently of edit lists. The 30 fps source has
+  // 105 frames in a 3.5 s clip, plus at most one partial boundary frame.
+  const table = child(child(media, 'minf'), 'stbl')
+  const sizes = child(table, 'stsz')
+  between(bytes.readUInt32BE(sizes.start + 8), 104, 106)
   const { start } = child(media, 'mdhd')
   return bytes[start] === 1
     ? Number(bytes.readBigUInt64BE(start + 24)) / bytes.readUInt32BE(start + 20)

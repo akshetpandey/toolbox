@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { downloadBlob } from '@/lib/shared'
 import { MediaInputError } from '@/lib/media'
-import type { FFmpegProcessor } from '@/lib/ffmpeg'
+import { videoProcessor, type VideoProcessor } from '@/lib/mediaJobs'
 
 export const getVideoTabs = (t: Translator) => [
   { value: 'metadata', label: t('videoToolsUtilsMetadata'), icon: Info },
@@ -528,7 +528,7 @@ export function useVideoAction(
   }, [context.selectedFile?.file])
   const run = async (
     operation: (
-      processor: FFmpegProcessor,
+      processor: VideoProcessor,
       signal: AbortSignal,
     ) => Promise<ToolResult>,
   ) => {
@@ -558,9 +558,12 @@ export function useVideoAction(
     setError(null)
     setDiagnostic(null)
     try {
-      const processor = await context.getFfmpegProcessor()
-      if (!isCurrent()) return
-      controller.signal.throwIfAborted()
+      const processor = videoProcessor(
+        source,
+        controller.signal,
+        context.reportProgress,
+        () => context.getFfmpegProcessor(source),
+      )
       const output = await operation(processor, controller.signal)
       if (!isCurrent()) return
       controller.signal.throwIfAborted()

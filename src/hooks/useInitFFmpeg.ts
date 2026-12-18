@@ -4,9 +4,6 @@ import { messageFromError } from '@/i18n/MessageError'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { useState, useCallback } from 'react'
 import type { FFmpeg } from '@ffmpeg/ffmpeg'
-import ffmpegCoreUrl from '@ffmpeg/core-mt?url'
-import ffmpegWasmUrl from '@ffmpeg/core-mt/wasm?url'
-import ffmpegWorkerUrl from '@ffmpeg/core-mt/worker?url&no-inline'
 
 interface UseInitFFmpegReturn {
   ffmpeg: FFmpeg | null
@@ -21,13 +18,20 @@ let initializationPromise: Promise<void> | null = null
 let ffmpegInstance: FFmpeg | null = null
 let isInitialized = false
 let progressCallback: ((progress: number) => void) | null = null
-const coreUrls = import.meta.env.DEV
-  ? {
+async function getCoreUrls() {
+  if (import.meta.env.DEV)
+    return {
       script: '/ffmpeg-core/ffmpeg-core.js',
       wasm: '/ffmpeg-core/ffmpeg-core.wasm',
       worker: '/ffmpeg-core/ffmpeg-core.worker.js',
     }
-  : { script: ffmpegCoreUrl, wasm: ffmpegWasmUrl, worker: ffmpegWorkerUrl }
+  const [script, wasm, worker] = await Promise.all([
+    import('@ffmpeg/core-mt?url'),
+    import('@ffmpeg/core-mt/wasm?url'),
+    import('@ffmpeg/core-mt/worker?url&no-inline'),
+  ])
+  return { script: script.default, wasm: wasm.default, worker: worker.default }
+}
 let coreAssets: Promise<{
   coreURL: string
   wasmURL: string
@@ -50,8 +54,8 @@ async function loadFFmpegModules() {
 
 export async function loadFFmpeg(ffmpeg: FFmpeg, signal?: AbortSignal) {
   // Blob URLs keep the core and worker same-origin under cross-origin isolation.
-  coreAssets ??= loadFFmpegModules()
-    .then(async ({ toBlobURL }) => ({
+  coreAssets ??= Promise.all([loadFFmpegModules(), getCoreUrls()])
+    .then(async ([{ toBlobURL }, coreUrls]) => ({
       coreURL: await toBlobURL(coreUrls.script, 'text/javascript'),
       wasmURL: await toBlobURL(coreUrls.wasm, 'application/wasm'),
       workerURL: await toBlobURL(coreUrls.worker, 'text/javascript'),

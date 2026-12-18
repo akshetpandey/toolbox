@@ -113,17 +113,21 @@ export async function checkToolBundles(browser, origin) {
 
     // Capture the actual browser request even if its download is still in
     // flight when the controls appear. No worker should start at this point.
-    const coreScript = manifest['/videos/trim'].find((asset) =>
-      /^assets\/ffmpeg-core-[\w-]{8}\.js$/u.test(asset),
+    const mediaWorker = manifest['/videos/trim'].find((asset) =>
+      /^assets\/media\.worker-[\w-]{8}\.js$/u.test(asset),
     )
-    assert(coreScript, 'The trim tool must hint the fingerprinted core script')
+    assert(mediaWorker, 'The trim tool must hint the local Mediabunny worker')
+    assert(
+      ![...engines].some((file) => file.includes('ffmpeg-core')),
+      'Never prefetch the fallback engine',
+    )
     const prefetched = page.waitForRequest((request) =>
-      request.url().endsWith(`/${coreScript}`),
+      request.url().endsWith(`/${mediaWorker}`),
     )
     await videoLink.click()
     await page.getByRole('heading', { name: 'Trim video', level: 1 }).waitFor()
     await page
-      .locator(`link[rel=prefetch][href$="/${coreScript}"]`)
+      .locator(`link[rel=prefetch][href$="/${mediaWorker}"]`)
       .waitFor({ state: 'attached' })
     assert.match(
       (await (await prefetched).allHeaders())['sec-purpose'] ?? '',
@@ -149,7 +153,9 @@ export async function checkToolBundles(browser, origin) {
       [],
     )
     assert(
-      !requested.some((asset) => onDemandWasm.test(asset)),
+      !requested.some(
+        (asset) => asset.includes('ffmpeg-core') || onDemandWasm.test(asset),
+      ),
       'Opening the trim tool must leave FFmpeg WASM for initialization',
     )
     await page.close()

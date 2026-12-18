@@ -242,6 +242,7 @@ function VideoCompressComponent() {
                 blob: bySize
                   ? await processor.compressToSize(maxBytes, signal)
                   : await processor.compressVideo({
+                      goal: settings.goal,
                       crf: settings.crf,
                       preset: settings.preset,
                       signal,

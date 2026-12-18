@@ -40,7 +40,12 @@ export default defineConfig(({ command, isPreview, mode }) => ({
     },
   },
   optimizeDeps: {
-    include: ['@pdf-lib/fontkit', 'qrcode'],
+    include: [
+      '@pdf-lib/fontkit',
+      'qrcode',
+      'mediabunny',
+      '@mediabunny/mp3-encoder',
+    ],
     exclude: [
       '@ffmpeg/core-mt',
       '@ffmpeg/ffmpeg',

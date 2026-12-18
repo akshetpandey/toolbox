@@ -68,7 +68,8 @@ pnpx shadcn@latest add button    # Add new Shadcn components
 - **Icons**: Lucide React
 - **Drag & Drop**: @dnd-kit (used for PDF page reordering)
 - **Processing Libraries** (all WASM, all client-side):
-  - `@ffmpeg/ffmpeg` + `@ffmpeg/core-mt` - Video processing (loaded from local package assets)
+  - `mediabunny` + WebCodecs - audio and video processing in a dedicated worker, with lazy local `@mediabunny/mp3-encoder`
+  - `@ffmpeg/ffmpeg` + `@ffmpeg/core-mt` - Audio and video fallback (loaded from local package assets)
   - `@imagemagick/magick-wasm` - Image processing
   - `pdf-lib` - PDF manipulation
   - `7z-wasm` - Archive compression/extraction
@@ -102,18 +103,19 @@ src/
 - Context provider in `src/contexts/[Category]ToolsContext.tsx`
 - Processing functions in `src/lib/`
 
-| Category             | Tools                                            | Context               | Lib files                            |
-| -------------------- | ------------------------------------------------ | --------------------- | ------------------------------------ |
-| **Images**           | resize, convert, compress, metadata, redact      | `ImageToolsContext`   | `imagemagick.ts`, `libimagequant.ts` |
-| **Videos**           | convert, compress, trim, extract audio, metadata | `VideoToolsContext`   | `ffmpeg.ts`, `videoToolsUtils.tsx`   |
-| **PDFs**             | merge, split (WIP), compress (WIP)               | `PDFToolsContext`     | `pdf.ts`                             |
-| **Archives**         | compress (zip/7z/tar/gzip), extract              | `ArchiveToolsContext` | `archive.ts`                         |
-| **Office Documents** | convert to PDF                                   | `OfficeToolsContext`  | `pandoc.ts`, `typst.ts`              |
-| **Utilities**        | file hashes, file metadata                       | `UtilitiesContext`    | `metadata.ts`                        |
+| Category             | Tools                                            | Context               | Lib files                                                             |
+| -------------------- | ------------------------------------------------ | --------------------- | --------------------------------------------------------------------- |
+| **Images**           | resize, convert, compress, metadata, redact      | `ImageToolsContext`   | `imagemagick.ts`, `libimagequant.ts`                                  |
+| **Videos**           | convert, compress, trim, extract audio, metadata | `VideoToolsContext`   | `mediaJobs.ts`, `media.worker.ts`, `ffmpeg.ts`, `videoToolsUtils.tsx` |
+| **PDFs**             | merge, split (WIP), compress (WIP)               | `PDFToolsContext`     | `pdf.ts`                                                              |
+| **Archives**         | compress (zip/7z/tar/gzip), extract              | `ArchiveToolsContext` | `archive.ts`                                                          |
+| **Office Documents** | convert to PDF                                   | `OfficeToolsContext`  | `pandoc.ts`, `typst.ts`                                               |
+| **Utilities**        | file hashes, file metadata                       | `UtilitiesContext`    | `metadata.ts`                                                         |
 
 **WASM Lazy Loading Pattern**: Heavy WASM libraries use a singleton pattern with module-level promises to prevent duplicate initialization:
 
-- `useInitFFmpeg` hook - loads local FFmpeg assets with a progress callback; Vite emits the multi-threaded core files with hashed URLs
+- `mediaJobs.ts` starts a local Mediabunny worker per job. Only prefetch the worker. Keep FFmpeg on demand, treat missing tracks as a fallback, and never copy packets when trimming. Tests must inspect hidden frames as well as playback duration.
+- `useInitFFmpeg` hook - loads fallback FFmpeg assets with a progress callback; Vite emits the multi-threaded core files with hashed URLs
 - `vite-plugin-pandoc-wasm.ts` keeps Pandoc's WASM import as an asset URL for its browser WASI shim under Vite 8.3+
 - `vite-plugin-wasm-assets.ts` compresses client WASM at build time and supplies gzip headers in the static Vite preview
 - `imagemagick.ts` - initializes ImageMagick on the first operation that needs it

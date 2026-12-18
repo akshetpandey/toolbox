@@ -102,6 +102,7 @@ export interface VideoConvertOptions {
 }
 
 export interface VideoCompressOptions {
+  goal?: string
   crf: number
   preset: string
   signal?: AbortSignal
@@ -879,6 +880,16 @@ export class FFmpegProcessor {
       this.inputFileName ?? '',
       '-t',
       String(duration),
+      // Exclude attached pictures, chapter thumbnails and other side streams.
+      // All output video is re-encoded, including cuts between keyframes.
+      '-map',
+      '0:V:0',
+      '-map',
+      '0:a:0?',
+      '-map_metadata',
+      '-1',
+      '-map_chapters',
+      '-1',
       '-filter_threads',
       '1',
     ]

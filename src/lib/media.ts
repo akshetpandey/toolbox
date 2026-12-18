@@ -1,3 +1,5 @@
+import { runMediaJob, type TimeRange } from './mediaJobs'
+import { encodingBudget, maxVideoSide } from './encodingBudget'
 import { MessageError } from '@/i18n/MessageError'
 import type { FFmpeg } from '@ffmpeg/ffmpeg'
 import { loadFFmpeg } from '@/hooks/useInitFFmpeg'
@@ -131,12 +133,18 @@ async function withMediaFiles(
   }
 }
 
-export function convertAudio(
+export async function convertAudio(
   file: File,
   format: AudioFormat,
   signal: AbortSignal,
-  range?: { start: number; end?: number },
+  range?: TimeRange,
 ) {
+  const result = await runMediaJob(
+    { kind: 'audio', file, format, range },
+    signal,
+  )
+  if (result) return result
+  signal.throwIfAborted()
   return withMediaFiles([file], signal, async (ffmpeg, [input]) => {
     const info = await probe(ffmpeg, input, signal)
     const audio = info.streams?.find((stream) => stream.codec_type === 'audio')
@@ -170,11 +178,14 @@ export function convertAudio(
   })
 }
 
-export function joinAudio(
+export async function joinAudio(
   files: readonly File[],
   format: AudioFormat,
   signal: AbortSignal,
 ) {
+  const result = await runMediaJob({ kind: 'joinAudio', files, format }, signal)
+  if (result) return result
+  signal.throwIfAborted()
   return withMediaFiles(files, signal, async (ffmpeg, inputs) => {
     const filters = inputs.map(
       (_, index) =>
@@ -204,7 +215,10 @@ export function joinAudio(
   })
 }
 
-export function joinVideos(files: readonly File[], signal: AbortSignal) {
+export async function joinVideos(files: readonly File[], signal: AbortSignal) {
+  const result = await runMediaJob({ kind: 'joinVideo', files }, signal)
+  if (result) return result
+  signal.throwIfAborted()
   return withMediaFiles(files, signal, async (ffmpeg, inputs) => {
     let frameSize: string | undefined
     const segments: string[] = []
@@ -318,25 +332,14 @@ export async function compressVideoToSize(
     throw new MediaInputError('mediaAReadableVideoWithAKnown')
 
   const hasAudio = info.streams?.some((stream) => stream.codec_type === 'audio')
-  // Allow room for MP4 overhead and differences between requested and actual
-  // rates. The byte check after encoding is authoritative.
-  const totalKbps = ((maxBytes * 0.94 - 8192) * 8) / duration / 1000
-  const audioKbps = hasAudio
-    ? Math.min(128, Math.max(32, Math.floor(totalKbps / 5)))
-    : 0
-  let videoKbps = Math.min(25_000, Math.floor(totalKbps - audioKbps))
+  const budget = encodingBudget(maxBytes, duration, !!hasAudio)
+  const { audioKbps } = budget
+  let { videoKbps } = budget
   const output = 'target-compressed.mp4'
   const passLog = 'target-pass'
   try {
     for (let attempt = 0; attempt < 3 && videoKbps >= 24; attempt++) {
-      const maxSide =
-        videoKbps < 150
-          ? 320
-          : videoKbps < 400
-            ? 640
-            : videoKbps < 900
-              ? 960
-              : 1920
+      const maxSide = maxVideoSide(videoKbps)
       const args = [
         // Bound decoder threads as well as filter and encoder threads. The
         // default can oversubscribe the WASM worker pool on large inputs.

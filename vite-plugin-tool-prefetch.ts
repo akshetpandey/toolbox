@@ -33,8 +33,8 @@ const engines = {
   },
   exif: { packages: ['@uswriting/exiftool'] },
   media: {
-    packages: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
-    assets: ['ffmpeg-core.js', 'ffmpeg-core.worker.js'],
+    packages: [],
+    workerAssets: /^assets\/media\.worker-[\w-]{8}\.js$/u,
   },
   editPDF: { packages: ['pdf-lib'] },
   renderPDF: {
