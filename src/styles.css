@@ -565,6 +565,33 @@ input[type='range'].dual-range::-moz-range-thumb {
   width: auto;
   overflow-wrap: anywhere;
 }
+.action-slot:has(> button + button) {
+  display: flex;
+  gap: 0.5rem;
+}
+.action-slot > button:has(+ button) {
+  flex-shrink: 1;
+}
+@media (max-width: 1151px) {
+  .action-slot:has(> button + button) {
+    max-width: 55%;
+  }
+  .studio-header:has(.action-slot > button + button) > p {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .studio-header:has(.action-slot > button + button) {
+    flex-wrap: wrap;
+  }
+  .action-slot:has(> button + button) {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+  .action-slot:has(> button + button) button {
+    flex-grow: 1;
+  }
+}
 [data-slot='tool-files'],
 .studio-preview {
   background: var(--desk);

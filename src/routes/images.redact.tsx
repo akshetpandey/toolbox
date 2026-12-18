@@ -985,6 +985,9 @@ function RedactPage() {
     })
   }
 
+  const downloadDisabled =
+    isProcessing || isExporting || redactionAreas.length === 0
+
   const downloadRedactedImage = async () => {
     if (!selectedFile || isProcessing || isExporting) return
 
@@ -1431,61 +1434,52 @@ function RedactPage() {
             </p>
           )}
 
-          <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:flex-wrap xl:justify-between">
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                onClick={undoLastRedaction}
-                disabled={redactionAreas.length === 0}
-              >
-                <Undo2 className="h-4 w-4 mr-2" />
-                {t('imagesRedactUndo')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={clearAllRedactions}
-                disabled={redactionAreas.length === 0}
-              >
-                {t('imagesRedactClearAll')}
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <WorkspaceAction
-                onClick={() => void downloadRedactedImage()}
-                disabled={
-                  isProcessing || isExporting || redactionAreas.length === 0
-                }
-                className="min-w-0 grow sm:grow-0"
-              >
-                {isProcessing ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                ) : null}
-                <span className="min-w-0 wrap-break-word">
-                  {t('imagesRedactDownload')}
-                </span>
-              </WorkspaceAction>
-              <Button
-                onClick={() => void downloadRedactedImageWithMetadataStripped()}
-                disabled={
-                  isProcessing || isExporting || redactionAreas.length === 0
-                }
-                variant="outline"
-                className="min-w-0 grow sm:grow-0"
-              >
-                {isStrippingMetadata ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ShieldOff className="h-4 w-4" />
-                )}
-                <Download className="h-4 w-4" />
-                <span className="min-w-0 wrap-break-word">
-                  {isStrippingMetadata
-                    ? t('imagesRedactStripping')
-                    : t('imagesRedactDownloadWithoutMetadata')}
-                </span>
-              </Button>
-            </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={undoLastRedaction}
+              disabled={redactionAreas.length === 0}
+            >
+              <Undo2 className="h-4 w-4 mr-2" />
+              {t('imagesRedactUndo')}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={clearAllRedactions}
+              disabled={redactionAreas.length === 0}
+            >
+              {t('imagesRedactClearAll')}
+            </Button>
           </div>
+          <WorkspaceAction
+            onClick={() => void downloadRedactedImageWithMetadataStripped()}
+            disabled={downloadDisabled}
+            variant="outline"
+          >
+            {isStrippingMetadata ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <ShieldOff className="size-4" />
+            )}
+            <span className="min-w-0 wrap-break-word">
+              {isStrippingMetadata
+                ? t('imagesRedactStripping')
+                : t('imagesRedactDownloadWithoutMetadata')}
+            </span>
+          </WorkspaceAction>
+          <WorkspaceAction
+            onClick={() => void downloadRedactedImage()}
+            disabled={downloadDisabled}
+          >
+            {isExporting && !isStrippingMetadata ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Download className="size-4" />
+            )}
+            <span className="min-w-0 wrap-break-word">
+              {t('imagesRedactDownload')}
+            </span>
+          </WorkspaceAction>
         </CardContent>
       </Card>
       <ResultCard

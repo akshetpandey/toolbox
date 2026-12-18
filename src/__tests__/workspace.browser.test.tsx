@@ -289,7 +289,7 @@ test.each([
   }
 })
 
-test.each([375, 1440])(
+test.each([320, 375, 768, 1440])(
   'populated redaction shares the image workspace at %s px',
   async (width) => {
     await page.viewport(width, 1000)
@@ -332,11 +332,28 @@ test.each([375, 1440])(
     expect(card.top).toBeGreaterThanOrEqual(canvas.bottom)
     await userEvent.click(screen.getByRole('button', { name: 'Add area' }))
     expect(screen.getByRole('group', { name: 'Redaction areas' })).toBeTruthy()
-    if (width >= 1280) {
-      expect(
-        screen.getByRole('button', { name: 'Download' }).getBoundingClientRect()
-          .bottom,
-      ).toBeLessThanOrEqual(1000)
+    const actions = ['Download Without Metadata', 'Download'].map((name) => {
+      const button = screen.getByRole<HTMLButtonElement>('button', { name })
+      expect(button.closest('.studio-header')).toBeTruthy()
+      expect(button.disabled).toBe(false)
+      const bounds = button.getBoundingClientRect()
+      expect(bounds.left).toBeGreaterThanOrEqual(0)
+      expect(bounds.right).toBeLessThanOrEqual(width)
+      expect(bounds.height).toBeGreaterThanOrEqual(44)
+      expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth)
+      if (name === 'Download') {
+        const label = document.createRange()
+        label.selectNodeContents(button.querySelector('span')!)
+        expect(label.getClientRects()).toHaveLength(1)
+      }
+      return bounds
+    })
+    expect(actions[0].top).toBe(actions[1].top)
+    expect(actions[0].right).toBeLessThanOrEqual(actions[1].left)
+    if (width < 768) {
+      expect(actions[0].top).toBeGreaterThanOrEqual(
+        screen.getByText('photo.png').getBoundingClientRect().bottom,
+      )
     }
     await act(() => router.navigate({ to: '/images/resize' }))
     const resizeUpload = screen
