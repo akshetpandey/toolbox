@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -65,13 +66,15 @@ function ImageOCRPage() {
       if (!recognized) throw new MessageError('imagesOcrNoTextWasFoundTryA')
       setText(recognized)
     } catch (cause) {
-      if (operation.isCurrent() && !abort.signal.aborted)
+      if (operation.isCurrent() && !abort.signal.aborted) {
+        reportToolError(cause)
         setError(
           messageFromError(
             cause,
             message('imagesOcrTextRecognitionFailedTryAnotherImage'),
           ),
         )
+      }
     } finally {
       if (controller.current === abort) controller.current = null
       if (operation.isCurrent()) setStatus('')

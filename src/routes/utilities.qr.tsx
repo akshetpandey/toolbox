@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction, Preview } from '@/components/WorkspaceSlots'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -102,10 +103,12 @@ function QRCodePage() {
       })
       downloadBlob(blob, filename)
     } catch (cause) {
-      if (operation.isCurrent())
+      if (operation.isCurrent()) {
+        reportToolError(cause)
         setError(
           messageFromError(cause, message('utilitiesQrTheQRCodeCouldNotBe')),
         )
+      }
     } finally {
       operation.finish()
     }

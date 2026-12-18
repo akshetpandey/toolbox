@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { message, renderMessage, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -246,9 +247,11 @@ function CropImage() {
         ],
       })
       downloadBlob(blob, filename)
-    } catch {
-      if (operation.isCurrent())
+    } catch (cause) {
+      if (operation.isCurrent()) {
+        reportToolError(cause)
         setError(message('imagesCropTheImageCouldNotBeEdited'))
+      }
     } finally {
       operation.finish()
     }

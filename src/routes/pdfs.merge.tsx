@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -91,8 +92,13 @@ function PDFMergeRoute() {
       })
       downloadBlob(merged.blob, 'merged-document.pdf')
     } catch (cause) {
-      if (operation.current === version && currentSource.current === sourceKey)
+      if (
+        operation.current === version &&
+        currentSource.current === sourceKey
+      ) {
+        reportToolError(cause)
         setError(messageFromError(cause, message('pdfsMergeUnknownPDFError')))
+      }
     } finally {
       if (operation.current === version) {
         busy.current = false

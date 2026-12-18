@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { message, renderMessage, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { MessageError, messageFromError } from '@/i18n/MessageError'
@@ -339,9 +340,10 @@ function SingleVideoWorkspace() {
         await task
       } catch (error) {
         if (controller.signal.aborted) return
-        console.error('🎬 VideoTools: Error extracting metadata:', error)
-        if (selectionId === fileSelectionId.current)
+        if (selectionId === fileSelectionId.current) {
+          reportToolError(error)
           setPreparationError(message('videosWeCouldNotPrepareThisVideo'))
+        }
       } finally {
         if (selectionId === fileSelectionId.current) setIsPreparing(false)
       }
@@ -400,6 +402,7 @@ function SingleVideoWorkspace() {
         await prepareVideoFile(videoFile)
       } catch (cause) {
         if (request === fileSelectionId.current) {
+          reportToolError(cause)
           setPreparationError(
             messageFromError(cause, message('videosThisFileCouldNotBeOpened')),
           )

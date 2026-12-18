@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { SortableList, SortableItem } from '@/components/SortableList'
 import { WorkspaceAction, Preview } from '@/components/WorkspaceSlots'
 import { ChoiceCards } from '@/components/ui/choice-cards'
@@ -216,12 +217,14 @@ export function MediaTool({ mode }: { mode: Mode }) {
       if (signal.aborted) setCancelled(true)
       else if (cause instanceof MediaInputError)
         setError(message(cause.key, cause.values))
-      else
+      else {
+        reportToolError(cause)
         setError(
           joining
             ? message('mediaToolTheseFilesCouldNotBeJoined')
             : message('mediaToolThisAudioFileCouldNotBe'),
         )
+      }
     } finally {
       if (operation.current === controller) {
         operation.current = null

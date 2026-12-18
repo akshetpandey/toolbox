@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -75,8 +76,9 @@ function MetadataPage() {
         ],
       })
       downloadBlob(blob, filename)
-    } catch {
+    } catch (cause) {
       if (!operation.isCurrent()) return
+      reportToolError(cause)
       setStripError(message('imagesMetadataFailedToStripMetadataNoFile'))
     } finally {
       if (operation.isCurrent()) setIsStrippingMetadata(false)

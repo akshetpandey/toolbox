@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { message, renderMessage } from '@/i18n/messages'
@@ -87,13 +88,15 @@ export function PDFAction({
       setResult(output)
       downloadBlob(output.blob, output.filename)
     } catch (cause) {
-      if (operation.isCurrent() && !abort.signal.aborted)
+      if (operation.isCurrent() && !abort.signal.aborted) {
+        reportToolError(cause)
         setError(
           messageFromError(
             cause,
             message('pDFActionYourFileCouldNotBeProcessed'),
           ),
         )
+      }
     } finally {
       if (controller.current === abort) controller.current = null
       if (operation.isCurrent()) setProgress('')

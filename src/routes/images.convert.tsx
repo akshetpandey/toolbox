@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { message, renderMessage, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -96,7 +97,7 @@ function ConvertPage() {
       console.log('🖼️ ConvertTool: Conversion successful - file downloaded')
     } catch (error) {
       if (!operation.isCurrent()) return
-      console.error('🖼️ ConvertTool: Error during conversion:', error)
+      reportToolError(error)
       setError(message('imagesConvertThisImageCouldNotBeConverted'))
     } finally {
       operation.finish()

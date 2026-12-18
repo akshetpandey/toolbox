@@ -32,6 +32,19 @@ Files, edits, and results stay in browser memory as you move between tools.
 Refreshing or closing the page clears that workspace; download any results you
 want to keep.
 
+### Error reporting
+
+On `https://toolbox.computer`, the production client loads Sentry on the first
+unexpected error. It reports the error category, the matching tool route, the
+release, and locations in the app's JavaScript bundles. Reports exclude error
+messages, filenames, file contents, form values, request data, and attachments.
+Session replay, session tracking, performance tracing, and console capture are
+disabled. Like any network request, a report exposes the connection's IP address
+to the receiver. The SDK requests that Sentry skip IP inference.
+
+Development, local previews, and self-hosted copies do not send reports to the
+Toolbox project.
+
 ## Getting started
 
 Use pnpm and Node.js 22.23.0+, 24.22.0+, or 26.12.0+ within the supported ranges in
@@ -173,6 +186,11 @@ pnpm exec cf deploy --prebuilt --mode production --dry-run
 For an interactive deployment, sign in with `pnpm exec cf auth login` first.
 In CI, configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 `pnpm run deploy` runs `cf deploy`, which builds and deploys the project.
+
+To upload client source maps to Sentry, set `SENTRY_AUTH_TOKEN` in the build
+environment. Keep this secret out of `VITE_*` variables and client code. The
+browser uses only the public project DSN. Builds without a token skip uploads.
+Source maps are removed from the public assets in either case.
 
 ## License
 

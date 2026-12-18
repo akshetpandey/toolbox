@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { message, renderMessage, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -110,8 +111,9 @@ function CompressPage() {
         details,
       })
       downloadBlob(blob, filename)
-    } catch {
+    } catch (cause) {
       if (!operation.isCurrent()) return
+      reportToolError(cause)
       setError(message('imagesCompressThisImageCouldNotBeCompressed'))
     } finally {
       operation.finish()

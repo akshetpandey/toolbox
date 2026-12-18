@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import type { MessageText } from '@/i18n/messages'
@@ -84,13 +85,15 @@ function ExtractPage() {
         if (version.current === request) setPassword('')
       } else await downloadAllFiles(excluded.size ? excluded : undefined)
     } catch (cause) {
-      if (version.current === request)
+      if (version.current === request) {
+        reportToolError(cause)
         setError(
           messageFromError(
             cause,
             message('archivesExtractArchiveOperationFailed'),
           ),
         )
+      }
     } finally {
       if (version.current === request) {
         busy.current = false

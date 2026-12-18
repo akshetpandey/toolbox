@@ -25,7 +25,7 @@ export default defineConfig(({ command, isPreview, mode }) => ({
     client: {
       build: {
         target: ['chrome135', 'safari26', 'firefox140'],
-        sourcemap: true,
+        sourcemap: 'hidden',
         modulePreload: { polyfill: false },
         rolldownOptions: {
           output: {
@@ -79,12 +79,17 @@ export default defineConfig(({ command, isPreview, mode }) => ({
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
     seoPagesPlugin(),
-    sentryVitePlugin({
-      authToken: process.env.SENTRY_AUTH_TOKEN,
-      org: 'happy-human',
-      project: 'toolbox-react',
-      telemetry: false,
-    }),
+    command === 'build' &&
+      sentryVitePlugin({
+        authToken: process.env.SENTRY_AUTH_TOKEN,
+        org: 'happy-human',
+        project: 'toolbox-react',
+        sourcemaps: { delete: true },
+        telemetry: false,
+      }).map((plugin) => ({
+        ...plugin,
+        applyToEnvironment: (env) => env.name === 'client',
+      })),
   ],
   server: {
     headers: {

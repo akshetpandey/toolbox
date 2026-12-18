@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -137,7 +138,7 @@ function RemoveImageBackground() {
       downloadBlob(blob, filename)
     } catch (failure) {
       if (operation.isCurrent()) {
-        console.error('Image background removal failed', failure)
+        reportToolError(failure)
         setError(
           mode === 'auto'
             ? message('imagesBackgroundTheBackgroundCouldNotBeRemoved')

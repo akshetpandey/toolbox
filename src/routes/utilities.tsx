@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import {
   createFileRoute,
@@ -228,7 +229,7 @@ function UtilitiesLayout() {
         }
       } catch (error) {
         if (isCurrent()) {
-          console.error('Utility file analysis failed:', error)
+          reportToolError(error)
           setAnalysisError(true)
         }
       } finally {

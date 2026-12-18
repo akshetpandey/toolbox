@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { message, renderMessage, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -146,8 +147,9 @@ function ResizePage() {
         ],
       })
       downloadBlob(blob, filename)
-    } catch {
+    } catch (cause) {
       if (!operation.isCurrent()) return
+      reportToolError(cause)
       setError(message('imagesResizeThisImageCouldNotBeResized'))
     } finally {
       operation.finish()
