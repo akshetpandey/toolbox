@@ -137,7 +137,6 @@ function OfficeDocumentsLayout() {
           .map((format) => `.${format}`)
           .join(',')}
         title={t('officeDocumentsDropAnOfficeFileHere')}
-        description={t('officeDocumentsChooseAWordPowerPointOrExcel')}
         supportedFormats={['DOCX', 'PPTX', 'XLSX']}
         emptyStateIcon={Upload}
         selectedFileIcon={FileText}

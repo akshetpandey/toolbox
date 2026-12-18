@@ -74,9 +74,6 @@ function VideoCompressComponent() {
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardContent className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">
-            {t('videosCompressCompressionSettings')}
-          </h2>
           <p className="text-sm text-muted-foreground">
             {t('videosCompressDownloadsAsMP4WithH264Video')}
           </p>

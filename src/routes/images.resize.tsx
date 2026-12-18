@@ -158,14 +158,6 @@ function ResizePage() {
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardContent className="flex flex-col gap-5 p-4 sm:p-6">
-          <div>
-            <h2 className="text-lg font-semibold">
-              {t('imagesResizeImageDimensions')}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t('imagesResizeStartWithTheOriginalSizeOr')}
-            </p>
-          </div>
           <Segmented
             size="stretch"
             label={t('imagesResizeResizePresets')}

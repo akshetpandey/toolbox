@@ -1,4 +1,4 @@
-import { WorkspaceAction, Preview } from '@/components/WorkspaceSlots'
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -17,7 +17,7 @@ import {
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
 import { useUnsavedEdits } from '@/hooks/useUnsavedEdits'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
-import { Card, CardContent } from '@/components/ui/card'
+import { ImageEditor } from '@/components/ImageEditor'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -29,6 +29,7 @@ import {
   Download,
   ShieldOff,
   Undo2,
+  Trash2,
   Smile,
 } from 'lucide-react'
 import { downloadBlob } from '@/lib/shared'
@@ -45,6 +46,13 @@ const redactionModeLabels = {
   pixelate: 'imagesRedactPixelate',
   emoji: 'imagesRedactEmoji',
 } as const
+
+const modes = [
+  ['box', Square],
+  ['blur', Focus],
+  ['pixelate', Grid3x3],
+  ['emoji', Smile],
+] as const
 
 interface RedactionArea {
   x: number
@@ -535,6 +543,7 @@ function RedactPage() {
 
   // Canvas mouse handlers
   const handleCanvasMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (isProcessing || e.button !== 0) return
     setShowEmojiPicker(false)
     const coords = getCanvasCoords(e.clientX, e.clientY)
     if (!coords) return
@@ -749,6 +758,8 @@ function RedactPage() {
 
   // Touch event handlers
   const handleCanvasTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (isProcessing) return
+    setShowEmojiPicker(false)
     e.preventDefault()
     e.stopPropagation()
     if (e.touches.length !== 1) return
@@ -1118,370 +1129,287 @@ function RedactPage() {
     setDragState(null)
   }, [setRedactionAreas])
 
-  return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <Card>
-        <CardContent className="p-4 sm:p-6 flex min-w-0 flex-col gap-4">
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold">
-              {t('imagesRedactRedactionSettings')}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {t('imagesRedactChooseHowToCoverPrivateDetails')}
-            </p>
-          </div>
-          <fieldset
-            disabled={!selectedFile || isProcessing}
-            className="flex min-w-0 flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end"
-          >
-            <div className="flex min-w-0 flex-col gap-2">
-              <Label className="text-sm font-medium">
-                {t('imagesRedactRedactionMode')}
-              </Label>
-              <div
-                role="group"
-                aria-label={t('imagesRedactRedactionMode')}
-                className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
-              >
-                <button
-                  type="button"
-                  onClick={() => setRedactionMode('box')}
-                  aria-pressed={redactionMode === 'box'}
-                  disabled={isProcessing}
-                  className={`flex items-center gap-2 min-h-11 justify-center px-3 py-2 rounded-md text-sm font-medium transition-all ${
-                    redactionMode === 'box'
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <Square className="w-3 h-3" />
-                  {t('imagesRedactBox')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRedactionMode('blur')}
-                  aria-pressed={redactionMode === 'blur'}
-                  disabled={isProcessing}
-                  className={`flex items-center gap-2 min-h-11 justify-center px-3 py-2 rounded-md text-sm font-medium transition-all ${
-                    redactionMode === 'blur'
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <Focus className="w-3 h-3" />
-                  {t('imagesRedactBlur')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRedactionMode('pixelate')}
-                  aria-pressed={redactionMode === 'pixelate'}
-                  disabled={isProcessing}
-                  className={`flex items-center gap-2 min-h-11 justify-center px-3 py-2 rounded-md text-sm font-medium transition-all ${
-                    redactionMode === 'pixelate'
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <Grid3x3 className="w-3 h-3" />
-                  {t('imagesRedactPixelate')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRedactionMode('emoji')}
-                  aria-pressed={redactionMode === 'emoji'}
-                  disabled={isProcessing}
-                  className={`flex items-center gap-2 min-h-11 justify-center px-3 py-2 rounded-md text-sm font-medium transition-all ${
-                    redactionMode === 'emoji'
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <Smile className="w-3 h-3" />
-                  {t('imagesRedactEmoji')}
-                </button>
-              </div>
-            </div>
+  if (!selectedFile) return null
 
-            {redactionMode === 'box' && (
-              <div className="flex items-center gap-4">
-                <Label
-                  htmlFor="redaction-color"
-                  className="text-sm font-medium"
-                >
-                  {t('imagesRedactColor')}
-                </Label>
-                <div className="flex items-center gap-2">
+  const blur = redactionMode === 'blur'
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <ImageEditor
+        controls={
+          <>
+            <div
+              role="group"
+              aria-label={t('imagesRedactRedactionMode')}
+              className="flex min-w-0 flex-wrap items-center gap-1"
+            >
+              {modes.map(([mode, Icon]) => {
+                const label = t(redactionModeLabels[mode])
+                return (
+                  <Button
+                    key={mode}
+                    variant="ghost"
+                    aria-label={label}
+                    title={label}
+                    className="min-w-11 px-2 has-[>svg]:px-2 aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+                    aria-pressed={redactionMode === mode}
+                    onClick={() => {
+                      setShowEmojiPicker(false)
+                      setRedactionMode(mode)
+                    }}
+                  >
+                    <Icon
+                      aria-hidden="true"
+                      className={mode === 'box' ? 'fill-current' : undefined}
+                    />
+                    <span className="hidden @3xl:inline">{label}</span>
+                  </Button>
+                )
+              })}
+            </div>
+            <div className="flex items-center gap-1 ms-auto @3xl:order-last">
+              <Button
+                variant="ghost"
+                size="icon"
+                title={t('imagesRedactUndo')}
+                aria-label={t('imagesRedactUndo')}
+                onClick={undoLastRedaction}
+                disabled={!redactionAreas.length}
+              >
+                <Undo2 aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                title={t('imagesRedactClearAll')}
+                aria-label={t('imagesRedactClearAll')}
+                onClick={clearAllRedactions}
+                disabled={!redactionAreas.length}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </div>
+            <div className="flex min-w-0 basis-full items-center gap-2 px-1 @3xl:basis-auto @3xl:border-s @3xl:ps-4">
+              {redactionMode === 'box' && (
+                <>
+                  <Label htmlFor="redaction-color">
+                    {t('imagesRedactColor')}
+                  </Label>
                   <input
                     id="redaction-color"
                     type="color"
                     value={redactionColor}
                     onChange={(event) => setRedactionColor(event.target.value)}
-                    className="h-11 w-11 cursor-pointer rounded-md border border-border bg-background p-1"
+                    className="size-11 cursor-pointer rounded-lg border border-border bg-card p-1"
                   />
-                  <span className="text-sm text-muted-foreground font-mono">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {redactionColor}
                   </span>
-                </div>
-              </div>
-            )}
-
-            {redactionMode === 'blur' && (
-              <div className="flex items-center gap-4">
-                <Label htmlFor="blur-radius" className="text-sm font-medium">
-                  {t('imagesRedactBlurText')}
-                </Label>
-                <div className="flex min-w-0 flex-1 items-center gap-3">
+                </>
+              )}
+              {(blur || redactionMode === 'pixelate') && (
+                <>
+                  <Label htmlFor="redaction-strength">
+                    {t(blur ? 'imagesRedactBlurText' : 'imagesRedactPixelSize')}
+                  </Label>
                   <Input
-                    id="blur-radius"
+                    id="redaction-strength"
                     type="range"
-                    min="1"
-                    max="50"
-                    value={blurRadius}
-                    onChange={(e) => setBlurRadius(parseInt(e.target.value))}
-                    className="flex-1"
+                    min={blur ? 1 : 2}
+                    max={50}
+                    value={blur ? blurRadius : pixelSize}
+                    onChange={(event) =>
+                      (blur ? setBlurRadius : setPixelSize)(
+                        event.target.valueAsNumber,
+                      )
+                    }
+                    className="h-11 min-w-0 flex-1 @3xl:w-32 @3xl:flex-none"
                   />
-                  <span className="text-sm text-muted-foreground font-mono min-w-12">
-                    {blurRadius}px
+                  <span className="min-w-10 text-sm tabular-nums">
+                    {blur ? blurRadius : pixelSize}px
                   </span>
+                </>
+              )}
+              {redactionMode === 'emoji' && (
+                <div className="relative flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowEmojiPicker((v) => !v)}
+                    aria-label={t('imagesRedactChooseRedactionEmoji')}
+                    aria-expanded={showEmojiPicker}
+                    className="w-11 h-11 text-2xl rounded-lg border-2 border-border/50 hover:border-border transition-colors flex items-center justify-center bg-background"
+                  >
+                    {selectedEmoji}
+                  </button>
+                  {showEmojiPicker && (
+                    <div className="fixed inset-x-4 top-1/4 z-50 sm:absolute sm:inset-x-auto sm:top-full sm:start-0 sm:mt-2 sm:w-80 @3xl:start-auto @3xl:end-0">
+                      <Suspense
+                        fallback={
+                          <p role="status">{t('imagesRedactLoadingEmojis')}</p>
+                        }
+                      >
+                        <EmojiPicker
+                          onEmojiClick={(emojiData) => {
+                            setSelectedEmoji(emojiData.emoji)
+                            setShowEmojiPicker(false)
+                          }}
+                        />
+                      </Suspense>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
-
-            {redactionMode === 'pixelate' && (
-              <div className="flex items-center gap-4">
-                <Label htmlFor="pixel-size" className="text-sm font-medium">
-                  {t('imagesRedactPixelSize')}
-                </Label>
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <Input
-                    id="pixel-size"
-                    type="range"
-                    min="2"
-                    max="50"
-                    value={pixelSize}
-                    onChange={(e) => setPixelSize(parseInt(e.target.value))}
-                    className="flex-1"
-                  />
-                  <span className="text-sm text-muted-foreground font-mono min-w-12">
-                    {pixelSize}px
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {redactionMode === 'emoji' && (
-              <div className="relative flex flex-wrap items-center gap-3">
-                <Label className="text-sm font-medium">
-                  {t('imagesRedactEmojiText')}
-                </Label>
-                <button
-                  type="button"
-                  onClick={() => setShowEmojiPicker((v) => !v)}
-                  aria-label={t('imagesRedactChooseRedactionEmoji')}
-                  aria-expanded={showEmojiPicker}
-                  className="w-11 h-11 text-2xl rounded-lg border-2 border-border/50 hover:border-border transition-colors flex items-center justify-center bg-background"
-                >
-                  {selectedEmoji}
-                </button>
-                {showEmojiPicker && (
-                  <div className="fixed inset-x-4 top-1/4 z-50 sm:absolute sm:inset-x-auto sm:top-full sm:start-0 sm:mt-2 sm:w-80">
-                    <Suspense
-                      fallback={
-                        <p role="status">{t('imagesRedactLoadingEmojis')}</p>
-                      }
-                    >
-                      <EmojiPicker
-                        onEmojiClick={(emojiData) => {
-                          setSelectedEmoji(emojiData.emoji)
-                          setShowEmojiPicker(false)
-                        }}
-                      />
-                    </Suspense>
-                  </div>
-                )}
-              </div>
-            )}
-          </fieldset>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant="outline"
-              disabled={!selectedFile || isProcessing}
-              onClick={() => {
-                const canvas = canvasRef.current
-                if (!canvas) return
-                const area: RedactionArea = {
-                  x: Math.round(canvas.width / 3),
-                  y: Math.round(canvas.height / 3),
-                  width: Math.max(10, Math.round(canvas.width / 3)),
-                  height: Math.max(10, Math.round(canvas.height / 3)),
-                  mode: redactionMode,
-                  color: redactionColor,
-                  blurRadius,
-                  pixelSize,
-                  emoji: selectedEmoji,
-                }
-                setSelectedIndex(redactionAreas.length)
-                setRedactionAreas((previous) => [...previous, area])
-              }}
-            >
-              {t('imagesRedactAddArea')}
-            </Button>
-            <p className="text-sm text-muted-foreground">
-              {t('imagesRedactDrawOverTheImageOrAdd')}
-            </p>
+              )}
+            </div>
+          </>
+        }
+      >
+        <canvas
+          ref={canvasRef}
+          tabIndex={0}
+          aria-label={t('imagesRedactImageRedactionCanvas')}
+          aria-description={t('imagesRedactKeyboard')}
+          aria-keyshortcuts="Enter Space"
+          className="block h-auto max-h-[min(62dvh,600px)] w-auto max-w-full touch-none rounded-sm shadow-card focus-visible:outline-2 focus-visible:outline-primary"
+          style={{ cursor: canvasCursor }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return
+            event.preventDefault()
+            if (
+              event.repeat ||
+              isProcessing ||
+              !originalImageRef.current ||
+              isDrawing
+            )
+              return
+            const { width, height } = event.currentTarget
+            setSelectedIndex(redactionAreas.length)
+            setRedactionAreas((areas) => [
+              ...areas,
+              {
+                x: Math.round(width / 3),
+                y: Math.round(height / 3),
+                width: Math.max(10, Math.round(width / 3)),
+                height: Math.max(10, Math.round(height / 3)),
+                mode: redactionMode,
+                color: redactionColor,
+                blurRadius,
+                pixelSize,
+                emoji: selectedEmoji,
+              },
+            ])
+          }}
+          onMouseDown={handleCanvasMouseDown}
+          onMouseMove={handleCanvasMouseMove}
+          onMouseUp={handleCanvasMouseUp}
+          onMouseLeave={handleCanvasMouseUp}
+          onTouchStart={handleCanvasTouchStart}
+          onTouchMove={handleCanvasTouchMove}
+          onTouchEnd={handleCanvasTouchEnd}
+        />
+      </ImageEditor>
+      <div className="mx-auto w-full max-w-4xl space-y-3 px-4 pb-3 empty:hidden">
+        {redactionAreas.length > 0 && (
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label={t('imagesRedactRedactionAreasText')}
+          >
+            {redactionAreas.map((area, index) => (
+              <Button
+                key={index}
+                variant={selectedIndex === index ? 'default' : 'outline'}
+                aria-pressed={selectedIndex === index}
+                onClick={() => setSelectedIndex(index)}
+              >
+                {t('imagesRedactAreaSummary', {
+                  number: index + 1,
+                  mode: t(redactionModeLabels[area.mode]),
+                })}
+              </Button>
+            ))}
           </div>
-          {selectedFile ? (
-            <Preview>
-              <div className="flex min-w-0 justify-center">
-                <canvas
-                  ref={canvasRef}
-                  aria-label={t('imagesRedactImageRedactionCanvas')}
-                  className="max-w-full max-h-125 border border-border/50 rounded touch-none"
-                  style={{ touchAction: 'none', cursor: canvasCursor }}
-                  onMouseDown={handleCanvasMouseDown}
-                  onMouseMove={handleCanvasMouseMove}
-                  onMouseUp={handleCanvasMouseUp}
-                  onMouseLeave={handleCanvasMouseUp}
-                  onTouchStart={handleCanvasTouchStart}
-                  onTouchMove={handleCanvasTouchMove}
-                  onTouchEnd={handleCanvasTouchEnd}
+        )}
+        {selectedIndex !== null && redactionAreas[selectedIndex] && (
+          <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <legend className="mb-2 text-sm font-medium">
+              {t('imagesRedactSelectedAreaBoundsPreviewPixels')}
+            </legend>
+            {(['x', 'y', 'width', 'height'] as const).map((field) => (
+              <div key={field} className="space-y-2">
+                <Label htmlFor={`area-${field}`}>
+                  {field === 'x'
+                    ? t('imagesRedactLeft')
+                    : field === 'y'
+                      ? t('imagesRedactTop')
+                      : field === 'width'
+                        ? t('imagesRedactWidth')
+                        : t('imagesRedactHeight')}
+                </Label>
+                <input
+                  id={`area-${field}`}
+                  type="number"
+                  min={field === 'width' || field === 'height' ? 10 : 0}
+                  value={Math.round(redactionAreas[selectedIndex][field])}
+                  className="h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base shadow-card"
+                  onChange={(event) => {
+                    const value = Number(event.target.value)
+                    if (!Number.isFinite(value)) return
+                    setRedactionAreas((previous) =>
+                      previous.map((area, index) =>
+                        index === selectedIndex
+                          ? {
+                              ...area,
+                              [field]: Math.max(
+                                field === 'width' || field === 'height'
+                                  ? 10
+                                  : 0,
+                                value,
+                              ),
+                            }
+                          : area,
+                      ),
+                    )
+                  }}
                 />
               </div>
-            </Preview>
-          ) : (
-            <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-              {t('imagesRedactSelectAnImageToStartRedacting')}
-            </div>
-          )}
+            ))}
+          </fieldset>
+        )}
+        {downloadError && (
+          <p role="alert" className="text-sm text-destructive">
+            {renderMessage(t, downloadError)}
+          </p>
+        )}
+      </div>
+      <WorkspaceAction
+        onClick={() => void downloadRedactedImageWithMetadataStripped()}
+        disabled={downloadDisabled}
+        variant="outline"
+      >
+        {isStrippingMetadata ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <ShieldOff className="size-4" />
+        )}
+        <span className="min-w-0 wrap-break-word">
+          {isStrippingMetadata
+            ? t('imagesRedactStripping')
+            : t('imagesRedactDownloadWithoutMetadata')}
+        </span>
+      </WorkspaceAction>
+      <WorkspaceAction
+        onClick={() => void downloadRedactedImage()}
+        disabled={downloadDisabled}
+      >
+        {isExporting && !isStrippingMetadata ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <Download className="size-4" />
+        )}
+        <span className="min-w-0 wrap-break-word">
+          {t('imagesRedactDownload')}
+        </span>
+      </WorkspaceAction>
 
-          {redactionAreas.length > 0 && (
-            <div
-              className="flex flex-wrap gap-2"
-              role="group"
-              aria-label={t('imagesRedactRedactionAreasText')}
-            >
-              {redactionAreas.map((area, index) => (
-                <Button
-                  key={index}
-                  variant={selectedIndex === index ? 'default' : 'outline'}
-                  aria-pressed={selectedIndex === index}
-                  onClick={() => setSelectedIndex(index)}
-                >
-                  {t('imagesRedactAreaSummary', {
-                    number: index + 1,
-                    mode: t(redactionModeLabels[area.mode]),
-                  })}
-                </Button>
-              ))}
-            </div>
-          )}
-          {selectedIndex !== null && redactionAreas[selectedIndex] && (
-            <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <legend className="mb-2 text-sm font-medium">
-                {t('imagesRedactSelectedAreaBoundsPreviewPixels')}
-              </legend>
-              {(['x', 'y', 'width', 'height'] as const).map((field) => (
-                <div key={field} className="space-y-2">
-                  <Label htmlFor={`area-${field}`}>
-                    {field === 'x'
-                      ? t('imagesRedactLeft')
-                      : field === 'y'
-                        ? t('imagesRedactTop')
-                        : field === 'width'
-                          ? t('imagesRedactWidth')
-                          : t('imagesRedactHeight')}
-                  </Label>
-                  <input
-                    id={`area-${field}`}
-                    type="number"
-                    min={field === 'width' || field === 'height' ? 10 : 0}
-                    value={Math.round(redactionAreas[selectedIndex][field])}
-                    className="h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base shadow-card"
-                    onChange={(event) => {
-                      const value = Number(event.target.value)
-                      if (!Number.isFinite(value)) return
-                      setRedactionAreas((previous) =>
-                        previous.map((area, index) =>
-                          index === selectedIndex
-                            ? {
-                                ...area,
-                                [field]: Math.max(
-                                  field === 'width' || field === 'height'
-                                    ? 10
-                                    : 0,
-                                  value,
-                                ),
-                              }
-                            : area,
-                        ),
-                      )
-                    }}
-                  />
-                </div>
-              ))}
-            </fieldset>
-          )}
-          {selectedIndex !== null && (
-            <p className="text-xs text-muted-foreground text-center">
-              {t('imagesRedactDragToMoveDragHandlesTo')}
-            </p>
-          )}
-
-          {downloadError && (
-            <p role="alert" className="text-sm text-destructive">
-              {renderMessage(t, downloadError)}
-            </p>
-          )}
-
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={undoLastRedaction}
-              disabled={redactionAreas.length === 0}
-            >
-              <Undo2 className="h-4 w-4 mr-2" />
-              {t('imagesRedactUndo')}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={clearAllRedactions}
-              disabled={redactionAreas.length === 0}
-            >
-              {t('imagesRedactClearAll')}
-            </Button>
-          </div>
-          <WorkspaceAction
-            onClick={() => void downloadRedactedImageWithMetadataStripped()}
-            disabled={downloadDisabled}
-            variant="outline"
-          >
-            {isStrippingMetadata ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <ShieldOff className="size-4" />
-            )}
-            <span className="min-w-0 wrap-break-word">
-              {isStrippingMetadata
-                ? t('imagesRedactStripping')
-                : t('imagesRedactDownloadWithoutMetadata')}
-            </span>
-          </WorkspaceAction>
-          <WorkspaceAction
-            onClick={() => void downloadRedactedImage()}
-            disabled={downloadDisabled}
-          >
-            {isExporting && !isStrippingMetadata ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Download className="size-4" />
-            )}
-            <span className="min-w-0 wrap-break-word">
-              {t('imagesRedactDownload')}
-            </span>
-          </WorkspaceAction>
-        </CardContent>
-      </Card>
       <ResultCard
         result={result}
         onReset={clearSelectedFile}

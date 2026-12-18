@@ -59,13 +59,12 @@ const tools = [
 export function DocumentEditor({ mode }: { mode: Mode }) {
   const t = useWorkspaceTranslator()
   const { file, count, clearFiles } = usePDFSource()
-  if (!file || !count)
+  if (!file) return null
+  if (!count)
     return (
       <Card>
         <CardContent className="p-5">
-          {!file ? (
-            <p>{t('pdfsChooseAPDF')}</p>
-          ) : count === null ? (
+          {count === null ? (
             <p role="alert">{t('pdfsSignChooseAReadableUnlockedPDF')}</p>
           ) : (
             <p role="status">{t('pdfsOrganizeReadingPages')}</p>

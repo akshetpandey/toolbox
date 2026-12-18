@@ -311,7 +311,6 @@ function PDFToolsLayout() {
       onClearFiles={clearFiles}
       acceptedTypes=".pdf,application/pdf"
       title={t('pdfsChooseAPDF')}
-      description={t('pdfsSelectThePDFYouWantTo')}
       supportedFormats={['PDF']}
       selectedFileIcon={File}
       disabled={isProcessing}

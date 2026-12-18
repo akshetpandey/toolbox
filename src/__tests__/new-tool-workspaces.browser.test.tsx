@@ -119,7 +119,8 @@ test('leaving image OCR cancels the operation and a late completion cannot popul
   fireEvent.change(await screen.findByLabelText('Upload file'), {
     target: { files: [await imageFile('first.png')] },
   })
-  await screen.findByRole('img', { name: 'Image to recognize' })
+  await screen.findByRole('img', { name: 'first.png' })
+  expect(screen.getAllByRole('img')).toHaveLength(1)
   await userEvent.click(screen.getByRole('button', { name: 'Recognize text' }))
   await waitFor(() => expect(recognize).toHaveBeenCalledTimes(1))
   const signal = recognize.mock.calls[0][1] as AbortSignal

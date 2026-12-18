@@ -64,9 +64,6 @@ function PDFToImagesRoute() {
         }
       }}
     >
-      <h2 className="text-lg font-semibold">
-        {t('pdfsToImagesSavePDFPagesAsImages')}
-      </h2>
       <PDFPageRanges
         value={ranges}
         setValue={setRanges}

@@ -55,7 +55,7 @@ test('the build publishes the React workspace for each available tool', async ()
         `rel="canonical" href="https://toolbox.computer${tool.route}"`,
       )
       expect(html).toContain(`>${tool.name}</h1>`)
-      expect(html.slice(html.indexOf('<body>'))).toContain(tool.instructions)
+      expect(html).not.toContain('id="tool-instructions"')
       expect(title(html)).toBe(`${tool.pageTitle} | Toolbox`)
       expect(description(html)).toBe(tool.instructions)
       if (tool.route === '/utilities/qr') {

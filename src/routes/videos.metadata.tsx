@@ -36,20 +36,7 @@ function VideoMetadataComponent() {
       ],
     }))
 
-  if (!selectedFile) {
-    return (
-      <Card>
-        <CardContent className="space-y-3 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">
-            {t('videosMetadataVideoInformation')}
-          </h2>
-          <div className="text-sm text-muted-foreground">
-            {t('videosMetadataPleaseSelectAVideoFileTo')}
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
+  if (!selectedFile) return null
 
   const fileMetadata = metadata[selectedFile.name]
 
@@ -82,9 +69,6 @@ function VideoMetadataComponent() {
             <h2 className="text-lg font-semibold">
               {t('videosMetadataVideoInformation')}
             </h2>
-            <p className="text-sm text-muted-foreground">
-              {t('videosMetadataViewTheVideoSTechnicalDetailsOr')}
-            </p>
             {/* Format Information */}
             <div>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">

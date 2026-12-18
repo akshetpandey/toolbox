@@ -116,9 +116,7 @@ function QRCodePage() {
       <Card>
         <CardContent className="p-4 sm:p-6">
           <fieldset disabled={isProcessing} className="min-w-0 space-y-4">
-            <legend className="mb-4 text-lg font-semibold">
-              {t('utilitiesQrCreateAQRCode')}
-            </legend>
+            <legend className="sr-only">{t('utilitiesQrCreateAQRCode')}</legend>
             <div className="space-y-2">
               <Label htmlFor="qr-type">{t('utilitiesQrCodeType')}</Label>
               <select

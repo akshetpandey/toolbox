@@ -105,14 +105,6 @@ function ExtractPage() {
     <div className="space-y-4">
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
-          <div className="space-y-2">
-            <h2 className="text-lg font-semibold">
-              {t('archivesExtractOpenAnArchive')}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {t('archivesExtractChooseAZIP7ZTARGZIP')}
-            </p>
-          </div>
           {initializationError && (
             <div role="alert" className="space-y-2 text-sm">
               <p>{t('archivesExtractArchiveToolsCouldNotBeLoaded')}</p>

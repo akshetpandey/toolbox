@@ -337,7 +337,9 @@ function ImageToolsLayout() {
     clearSelectedFile,
   }
 
-  const largePreview = !['crop', 'redact'].includes(activeTab.value)
+  const largePreview = !['crop', 'redact', 'background'].includes(
+    activeTab.value,
+  )
   const imageFileUpload = isBatch ? (
     <FileUpload
       selectedFiles={batchFiles.map(({ name, size }) => ({ name, size }))}
@@ -421,7 +423,6 @@ function ImageToolsLayout() {
       disabled={isProcessing || isPreparing}
       acceptedTypes={acceptedImageTypes}
       title={t('imagesDropAnImageHere')}
-      description={t('imagesChooseAnImageFromThisDevice')}
       supportedFormats={supportedImageFormats}
       selectedFileIcon={FileImage}
       unsavedEditsKey="images."
@@ -466,6 +467,7 @@ function ImageToolsLayout() {
   return (
     <ImageToolsContext.Provider value={contextValue}>
       <ToolLayout
+        splitPreview={largePreview && !isBatch && !!selected}
         preparing={!isBatch && isPreparing}
         title={activeTab.title}
         icon={ImageIcon}

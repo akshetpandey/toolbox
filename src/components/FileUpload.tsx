@@ -23,7 +23,7 @@ interface FileUploadProps {
   onClearFiles: () => void
   acceptedTypes: string
   title: string
-  description: string
+  description?: string
   supportedFormats: string[]
   emptyStateIcon?: LucideIcon
   selectedFileIcon?: LucideIcon
@@ -236,9 +236,11 @@ export function FileUpload({
             <EmptyIcon aria-hidden="true" className="size-6" />
           </div>
           <h2 className="text-base font-semibold">{title}</h2>
-          <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
-            {description}
-          </p>
+          {description && (
+            <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
+              {description}
+            </p>
+          )}
           <Button
             type="button"
             disabled={disabled}
@@ -248,15 +250,6 @@ export function FileUpload({
             <Upload aria-hidden="true" />
             {t(multiple ? 'fileUploadChooseFiles' : 'fileUploadChooseFile')}
           </Button>
-          {hydrated && (
-            <p className="mt-2 hidden text-xs text-muted-foreground [@media(hover:hover)]:block">
-              {t(
-                multiple
-                  ? 'fileUploadOrDropFilesHere'
-                  : 'fileUploadOrDropFileHere',
-              )}
-            </p>
-          )}
           <ul
             aria-label={t('fileUploadSupportedFormats')}
             className="mt-4 flex max-w-sm flex-wrap justify-center gap-1"

@@ -97,14 +97,6 @@ function CompressPage() {
               void handleCompress()
             }}
           >
-            <div className="space-y-2">
-              <h2 className="text-lg font-semibold">
-                {t('archivesCompressPackFilesIntoOneArchive')}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {t('archivesCompressZIPWorksWithMostDevicesChoose')}
-              </p>
-            </div>
             <fieldset disabled={isProcessing} className="grid min-w-0 gap-4">
               <div className="min-w-0 space-y-2">
                 <Label htmlFor="archive-name">

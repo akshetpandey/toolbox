@@ -231,6 +231,7 @@ export function MediaTool({ mode }: { mode: Mode }) {
   }
   return (
     <ToolLayout
+      splitPreview={tool === 'convert' && files.length > 0}
       title={title}
       icon={video ? FileVideo : Music2}
       iconColor={video ? 'text-violet-600' : 'text-rose-600'}
@@ -258,9 +259,7 @@ export function MediaTool({ mode }: { mode: Mode }) {
               : t('mediaToolChooseAnAudioFile')
           }
           description={
-            joining
-              ? t('mediaToolAddFilesInTheOrderYou')
-              : t('mediaToolYourAudioStaysOnThisDevice')
+            joining ? t('mediaToolAddFilesInTheOrderYou') : undefined
           }
           supportedFormats={
             video
@@ -373,11 +372,6 @@ export function MediaTool({ mode }: { mode: Mode }) {
     >
       <Card>
         <CardContent className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">
-            {trimming
-              ? t('mediaToolClipSettings')
-              : t('mediaToolExportSettings')}
-          </h2>
           {joining && (
             <p className="text-sm text-muted-foreground">
               {video

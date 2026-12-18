@@ -411,6 +411,7 @@ function UtilitiesLayout() {
   return (
     <UtilitiesContext.Provider value={contextValue}>
       <ToolLayout
+        splitPreview={currentTab === 'qr'}
         title={
           currentTab === 'hash'
             ? t('utilitiesFileChecksums')

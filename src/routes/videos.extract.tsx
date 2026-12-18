@@ -37,9 +37,6 @@ function VideoExtractComponent() {
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardContent className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">
-            {t('videosExtractAudioSettings')}
-          </h2>
           <div className="space-y-2">
             <ChoiceCards
               legend={t('videosExtractAudioFormat')}
@@ -51,9 +48,6 @@ function VideoExtractComponent() {
               disabled={action.busy}
               options={audioFormatChoices(t, 'aac')}
             />
-            <p className="text-sm text-muted-foreground">
-              {t('videosExtractSaveTheAudioTrackWithoutThe')}
-            </p>
           </div>
           {noAudio && (
             <p role="status" className="text-sm text-muted-foreground">

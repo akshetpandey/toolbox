@@ -80,9 +80,6 @@ function VideoConvertComponent() {
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardContent className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">
-            {t('videosConvertConversionSettings')}
-          </h2>
           <fieldset
             disabled={action.busy}
             className="grid gap-5 sm:grid-cols-2"
@@ -137,9 +134,6 @@ function VideoConvertComponent() {
                   {t('videosConvertCustomDimensions')}
                 </option>
               </select>
-              <p className="text-sm text-muted-foreground">
-                {t('videosConvertASmallerPictureUsuallyMakesA')}
-              </p>
             </div>
           </fieldset>
           {settings.resolution === 'custom' && (

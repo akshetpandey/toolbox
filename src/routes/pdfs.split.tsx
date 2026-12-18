@@ -47,16 +47,11 @@ function PDFSplitRoute() {
         }
       }}
     >
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">
-          {t('pdfsSplitChooseWhichPagesToKeep')}
-        </h2>
+      {typeof count === 'number' && (
         <p className="text-sm text-muted-foreground">
-          {typeof count === 'number'
-            ? t('pdfsSplitYourDocumentHas', { count }, count)
-            : t('pdfsSplitChooseOnePDFToGetStarted')}
+          {t('pdfsSplitYourDocumentHas', { count }, count)}
         </p>
-      </div>
+      )}
       <PDFPageRanges
         value={ranges}
         setValue={setRanges}

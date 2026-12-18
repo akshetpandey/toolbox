@@ -106,15 +106,7 @@ function PDFMergeRoute() {
     <div className="space-y-4">
       <Card>
         <CardContent className="space-y-5 p-4 sm:p-6">
-          <div className="space-y-2">
-            <h2 className="text-lg font-semibold">
-              {t('pdfsMergeCombineYourDocuments')}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {t('pdfsMergeFilesAreCombinedInTheOrder')}
-            </p>
-          </div>
-          {selectedFiles.length > 0 ? (
+          {selectedFiles.length > 0 && (
             <div className="rounded-lg bg-muted/40 p-4">
               <p className="font-medium">
                 {t('pdfsMergePDFCount', {}, selectedFiles.length)}
@@ -126,10 +118,6 @@ function PDFMergeRoute() {
                   : t('pdfsMergeReadingPDFPageCounts')}
               </p>
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t('pdfsMergeChooseAtLeastTwoPDFFiles')}
-            </p>
           )}
           {invalidPDF && (
             <p role="alert" className="text-sm text-destructive">

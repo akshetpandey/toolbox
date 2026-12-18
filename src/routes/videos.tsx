@@ -90,7 +90,6 @@ function VideoFileUpload({
       onClearFiles={onClear}
       acceptedTypes="video/*,image/gif,image/apng,image/png,.mp4,.webm,.avi,.mov,.mkv,.gif,.apng,.png"
       title={t('videosDropAVideoOrAnimationHere')}
-      description={t('videosVideoFilesGIFsAndAnimatedPNGs')}
       supportedFormats={['MP4', 'WebM', 'AVI', 'MOV', 'MKV', 'GIF', 'APNG']}
       emptyStateIcon={Upload}
       selectedFileIcon={FileVideo}
@@ -493,6 +492,7 @@ function SingleVideoWorkspace() {
   return (
     <VideoToolsContext.Provider value={contextValue}>
       <ToolLayout
+        splitPreview={currentTab !== 'trim' && selectedFiles.length > 0}
         title={
           {
             metadata: t('videosVideoInformation'),
@@ -534,16 +534,6 @@ function SingleVideoWorkspace() {
                   : t('videosVideoToolsCouldNotLoadCheck')}
               </div>
             )}
-            {!isPreparing &&
-              !isProcessing &&
-              selectedFiles[0] &&
-              metadata[selectedFiles[0].name] &&
-              !preparationError &&
-              !error && (
-                <p role="status" className="text-sm text-muted-foreground">
-                  {t('videosReadyToProcessYourVideoStays')}
-                </p>
-              )}
           </div>
         }
         navigationComponent={

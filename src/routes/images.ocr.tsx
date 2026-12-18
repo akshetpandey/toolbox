@@ -95,19 +95,9 @@ function ImageOCRPage() {
     <>
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">
-            {t('imagesOcrRecognizeTextInAnImage')}
-          </h2>
           <p className="text-sm text-muted-foreground">
             {t('imagesOcrExtractPrintedEnglishTextFromA')}
           </p>
-          {selectedFile && (
-            <img
-              src={selectedFile.preview}
-              alt={t('imagesOcrImageToRecognize')}
-              className="max-h-72 max-w-full rounded-lg border object-contain xl:hidden"
-            />
-          )}
           <div className="flex flex-wrap gap-2">
             <WorkspaceAction
               disabled={!selectedFile || isProcessing}

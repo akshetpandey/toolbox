@@ -53,12 +53,6 @@ function VideoTrimComponent() {
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardContent className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">
-            {t('videosTrimClipSettings')}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t('videosTrimChooseTheSectionToKeepYour')}
-          </p>
           {action.selectedFile && (
             <Preview>
               <div className="mx-auto flex max-w-3xl flex-col gap-4">

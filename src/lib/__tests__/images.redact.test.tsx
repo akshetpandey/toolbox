@@ -136,7 +136,9 @@ test('retains redaction work, accessible modes, and generated output across leav
   const first = render(<RedactPage />)
   const canvas = first.container.querySelector('canvas')!
   await waitFor(() => expect(canvas.width).toBe(32))
-  fireEvent.click(screen.getByRole('button', { name: 'Add area' }))
+  fireEvent.keyDown(screen.getByLabelText('Image redaction canvas'), {
+    key: 'Enter',
+  })
   fireEvent.change(screen.getByLabelText('Left'), { target: { value: '6' } })
   fireEvent.click(screen.getByRole('button', { name: 'Pixelate' }))
   expect(
@@ -169,7 +171,9 @@ test.each(['replace', 'clear'])(
     await waitFor(() =>
       expect(view.container.querySelector('canvas')!.width).toBe(32),
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Add area' }))
+    fireEvent.keyDown(screen.getByLabelText('Image redaction canvas'), {
+      key: 'Enter',
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Download' }))
     await screen.findByRole('region', { name: 'Result' })
     const replacement = new File(['new image'], 'replacement.png', {
@@ -194,13 +198,19 @@ test.each(['replace', 'clear'])(
       expect(view.container.querySelector('canvas')!.width).toBe(32),
     )
     expect(screen.queryByRole('region', { name: 'Result' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Add area' }))
+    fireEvent.keyDown(screen.getByLabelText('Image redaction canvas'), {
+      key: 'Enter',
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(screen.queryByRole('button', { name: 'Area 1 · Box' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Add area' }))
+    fireEvent.keyDown(screen.getByLabelText('Image redaction canvas'), {
+      key: 'Enter',
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Clear All' }))
     expect(screen.queryByRole('button', { name: 'Area 1 · Box' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Add area' }))
+    fireEvent.keyDown(screen.getByLabelText('Image redaction canvas'), {
+      key: 'Enter',
+    })
     fireEvent.keyDown(window, { key: 'Delete' })
     expect(screen.queryByRole('button', { name: 'Area 1 · Box' })).toBeNull()
   },
@@ -224,7 +234,9 @@ test.each([
   const view = render(<RedactPage />)
   const canvas = view.container.querySelector('canvas')!
   await waitFor(() => expect(canvas.width).toBe(32))
-  fireEvent.click(screen.getByRole('button', { name: 'Add area' }))
+  fireEvent.keyDown(screen.getByLabelText('Image redaction canvas'), {
+    key: 'Enter',
+  })
   for (const [field, value] of [
     ['Left', '4'],
     ['Top', '4'],
@@ -244,7 +256,9 @@ test.each([
   await screen.findByRole('region', { name: 'Result' })
 
   if (edit === 'add')
-    fireEvent.click(screen.getByRole('button', { name: 'Add area' }))
+    fireEvent.keyDown(screen.getByLabelText('Image redaction canvas'), {
+      key: 'Enter',
+    })
   else if (edit === 'bounds')
     fireEvent.change(screen.getByLabelText('Left'), { target: { value: '6' } })
   else if (edit === 'undo')
@@ -281,7 +295,9 @@ test('does not download an outdated mask snapshot if edits change during canvas 
   await waitFor(() =>
     expect(view.container.querySelector('canvas')!.width).toBe(32),
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Add area' }))
+  fireEvent.keyDown(screen.getByLabelText('Image redaction canvas'), {
+    key: 'Enter',
+  })
   let finishEncoding!: BlobCallback
   toBlob.mockImplementationOnce((callback) => {
     finishEncoding = callback
@@ -309,7 +325,9 @@ test('does not publish old redactions after a pending metadata-removal export is
   await waitFor(() =>
     expect(view.container.querySelector('canvas')!.width).toBe(32),
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Add area' }))
+  fireEvent.keyDown(screen.getByLabelText('Image redaction canvas'), {
+    key: 'Enter',
+  })
   fireEvent.click(screen.getByRole('button', { name: 'Download' }))
   await screen.findByRole('region', { name: 'Result' })
   let finishStripping!: (blob: Blob) => void

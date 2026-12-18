@@ -58,6 +58,7 @@ function HashGenerationPage() {
     }
   }
 
+  if (!selectedFile) return null
   return (
     <Card>
       <CardContent className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
@@ -66,132 +67,119 @@ function HashGenerationPage() {
             <Shield className="size-5 text-primary" />
             {t('utilitiesHashFileChecksums')}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t('utilitiesHashCopyAChecksumOrCompareIt')}
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="expected-hash">
+            {t('utilitiesHashExpectedHashOptional')}
+          </Label>
+          <Input
+            id="expected-hash"
+            type="text"
+            placeholder={t('utilitiesHashPasteAChecksumToCompare')}
+            autoComplete="off"
+            spellCheck={false}
+            value={expectedHash}
+            onChange={(event) => setExpectedHash(event.target.value)}
+            aria-describedby="hash-match-status"
+          />
+          <p
+            id="hash-match-status"
+            role="status"
+            aria-live="polite"
+            className="flex items-start gap-2 text-sm"
+          >
+            {normalized && fileHashes && !hashError ? (
+              match ? (
+                <>
+                  <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                  {t('utilitiesHashMatches') + ' '}
+                  {match.label}
+                </>
+              ) : (
+                <>
+                  <X className="mt-0.5 size-4 shrink-0 text-destructive" />
+                  {t('utilitiesHashDoesNotMatchAnyCalculatedHash')}
+                </>
+              )
+            ) : normalized && !fileHashes ? (
+              t('utilitiesHashCalculatingChecksumsBeforeComparing')
+            ) : (
+              ''
+            )}
           </p>
         </div>
-        {selectedFile ? (
-          <>
-            <div className="space-y-2">
-              <Label htmlFor="expected-hash">
-                {t('utilitiesHashExpectedHashOptional')}
-              </Label>
-              <Input
-                id="expected-hash"
-                type="text"
-                placeholder={t('utilitiesHashPasteAChecksumToCompare')}
-                autoComplete="off"
-                spellCheck={false}
-                value={expectedHash}
-                onChange={(event) => setExpectedHash(event.target.value)}
-                aria-describedby="hash-match-status"
-              />
-              <p
-                id="hash-match-status"
-                role="status"
-                aria-live="polite"
-                className="flex items-start gap-2 text-sm"
-              >
-                {normalized && fileHashes && !hashError ? (
-                  match ? (
-                    <>
-                      <Check className="mt-0.5 size-4 shrink-0 text-primary" />
-                      {t('utilitiesHashMatches') + ' '}
-                      {match.label}
-                    </>
-                  ) : (
-                    <>
-                      <X className="mt-0.5 size-4 shrink-0 text-destructive" />
-                      {t('utilitiesHashDoesNotMatchAnyCalculatedHash')}
-                    </>
-                  )
-                ) : normalized && !fileHashes ? (
-                  t('utilitiesHashCalculatingChecksumsBeforeComparing')
-                ) : (
-                  ''
-                )}
-              </p>
+        {hashProgress > 0 && hashProgress < 100 && (
+          <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span>{t('utilitiesHashGeneratingHashes')}</span>
+              <span>{hashProgress}%</span>
             </div>
-            {hashProgress > 0 && hashProgress < 100 && (
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span>{t('utilitiesHashGeneratingHashes')}</span>
-                  <span>{hashProgress}%</span>
-                </div>
-                <Progress
-                  value={hashProgress}
-                  aria-label={t('utilitiesHashChecksumProgress')}
-                />
-              </div>
-            )}
-            {hashError ? (
-              <p role="alert" className="text-sm text-destructive">
-                {t('utilitiesHashChecksumsCouldNotBeCalculatedChoose')}
-              </p>
-            ) : fileHashes ? (
-              <>
-                <div className="divide-y divide-border">
-                  {hashes.map(({ label, value }) => (
-                    <div
-                      key={label}
-                      className="min-w-0 space-y-2 py-4 first:pt-0"
+            <Progress
+              value={hashProgress}
+              aria-label={t('utilitiesHashChecksumProgress')}
+            />
+          </div>
+        )}
+        {hashError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {t('utilitiesHashChecksumsCouldNotBeCalculatedChoose')}
+          </p>
+        ) : fileHashes ? (
+          <>
+            <div className="divide-y divide-border">
+              {hashes.map(({ label, value }) => (
+                <div key={label} className="min-w-0 space-y-2 py-4 first:pt-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-sm font-medium">{label}</h3>
+                    <Button
+                      variant="outline"
+                      aria-label={t('utilitiesHashCopy', { label })}
+                      onClick={() => void copy(label, value)}
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="text-sm font-medium">{label}</h3>
-                        <Button
-                          variant="outline"
-                          aria-label={t('utilitiesHashCopy', { label })}
-                          onClick={() => void copy(label, value)}
-                        >
-                          <Copy className="size-4" />
-                          {t('utilitiesHashCopyText')}
-                        </Button>
-                      </div>
-                      <p className="select-text break-all rounded-lg bg-muted/40 p-3 font-mono text-sm leading-relaxed">
-                        {value}
-                      </p>
-                    </div>
-                  ))}
+                      <Copy className="size-4" />
+                      {t('utilitiesHashCopyText')}
+                    </Button>
+                  </div>
+                  <p className="select-text break-all rounded-lg bg-muted/40 p-3 font-mono text-sm leading-relaxed">
+                    {value}
+                  </p>
                 </div>
-                <Button
-                  variant="outline"
-                  className="w-full sm:w-auto sm:self-start"
-                  onClick={() =>
-                    void copy(
-                      undefined,
-                      hashes
-                        .map(({ label, value }) => `${label}: ${value}`)
-                        .join('\n'),
-                    )
-                  }
-                >
-                  {t('utilitiesHashCopyAllChecksums')}
-                </Button>
-              </>
-            ) : (
-              isProcessing && (
-                <p
-                  role="status"
-                  className="flex items-center gap-2 text-sm text-muted-foreground"
-                >
-                  <Loader2 className="size-4 animate-spin" />
-                  {t('utilitiesHashCalculatingHashes')}
-                </p>
-              )
-            )}
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-sm text-muted-foreground"
+              ))}
+            </div>
+            <Button
+              variant="outline"
+              className="w-full sm:w-auto sm:self-start"
+              onClick={() =>
+                void copy(
+                  undefined,
+                  hashes
+                    .map(({ label, value }) => `${label}: ${value}`)
+                    .join('\n'),
+                )
+              }
             >
-              {renderMessage(t, copyStatus)}
-            </p>
+              {t('utilitiesHashCopyAllChecksums')}
+            </Button>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {t('utilitiesHashSelectAFileToGenerateHashes')}
-          </p>
+          isProcessing && (
+            <p
+              role="status"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <Loader2 className="size-4 animate-spin" />
+              {t('utilitiesHashCalculatingHashes')}
+            </p>
+          )
         )}
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-sm text-muted-foreground"
+        >
+          {renderMessage(t, copyStatus)}
+        </p>
       </CardContent>
     </Card>
   )

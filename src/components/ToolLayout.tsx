@@ -1,7 +1,7 @@
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { type ReactNode, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Lightbulb, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { useLocale } from '@/i18n/LocaleContext'
 import { PageHead } from '@/components/PageHead'
 import { useToolPrefetch } from '@/hooks/useToolPrefetch'
@@ -17,6 +17,7 @@ interface ToolLayoutProps {
   iconBgColor: string
   fileUploadComponent: ReactNode
   navigationComponent?: ReactNode
+  splitPreview?: boolean
   preparing?: boolean
   children?: ReactNode
 }
@@ -26,6 +27,7 @@ export function ToolLayout({
   icon: Icon,
   fileUploadComponent,
   navigationComponent,
+  splitPreview,
   preparing,
   children,
 }: ToolLayoutProps) {
@@ -85,6 +87,7 @@ export function ToolLayout({
           {navigationComponent}
           <div
             data-slot="tool-workspace"
+            data-split-preview={splitPreview ? true : undefined}
             className="flex min-w-0 flex-1 flex-col"
           >
             {fileUploadComponent && (
@@ -97,27 +100,6 @@ export function ToolLayout({
             />
             <div data-slot="tool-controls">{children}</div>
           </div>
-          {tool && (
-            <section
-              aria-labelledby="tool-instructions"
-              className="mt-auto border-t bg-card px-4 py-3 sm:px-6"
-            >
-              <div className="mx-auto flex max-w-5xl gap-3">
-                <Lightbulb
-                  aria-hidden="true"
-                  className="mt-0.5 size-5 shrink-0 text-warning"
-                />
-                <div>
-                  <h2 id="tool-instructions" className="text-sm font-semibold">
-                    {t('toolLayoutHowToUseThisTool')}
-                  </h2>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {tool.instructions}
-                  </p>
-                </div>
-              </div>
-            </section>
-          )}
         </div>
       </div>
     </WorkspaceSlots.Provider>

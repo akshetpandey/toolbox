@@ -155,7 +155,6 @@ function ArchiveToolsContent() {
       onClearFiles={clearSelectedFiles}
       acceptedTypes="*/*"
       title={t('archivesDropFilesToCompress')}
-      description={t('archivesSelectMultipleFilesToCreateAn')}
       supportedFormats={[t('archivesAllFiles')]}
       emptyStateIcon={Upload}
       selectedFileIcon={FileIcon}
@@ -216,7 +215,6 @@ function ArchiveToolsContent() {
       onClearFiles={clearUploadedArchive}
       acceptedTypes=".7z,.zip,.tar,.gz,.tar.gz,.rar"
       title={t('archivesDropArchiveToExtract')}
-      description={t('archivesSupports7ZZIPTARGZIPFormats')}
       supportedFormats={['7Z', 'ZIP', 'TAR', 'GZIP', 'RAR']}
       emptyStateIcon={Upload}
       selectedFileIcon={FileArchive}

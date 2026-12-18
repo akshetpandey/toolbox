@@ -184,7 +184,8 @@ test.each([375, 390])(
     )
     const canvas = view.container.querySelector('canvas')!
     await waitFor(() => expect(canvas.width).toBe(350))
-    await userEvent.click(screen.getByRole('button', { name: 'Add area' }))
+    view.container.querySelector('canvas')!.focus()
+    await userEvent.keyboard('{Enter}')
     screen.getByRole('button', { name: 'Pixelate' }).focus()
     await userEvent.keyboard('{Enter}')
     expect(
@@ -230,9 +231,8 @@ test('Russian redaction download text stays inside its button at 320 px', async 
   await waitFor(() =>
     expect(view.container.querySelector('canvas')!.width).toBe(350),
   )
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Добавить область' }),
-  )
+  view.container.querySelector('canvas')!.focus()
+  await userEvent.keyboard('{Enter}')
   const label = await screen.findByText('Скачать без метаданных')
   const bounds = label.closest('button')!.getBoundingClientRect()
   const range = document.createRange()
@@ -256,7 +256,8 @@ test.each([375, 1440])(
     await waitFor(() =>
       expect(view.container.querySelector('canvas')!.width).toBe(350),
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Add area' }))
+    view.container.querySelector('canvas')!.focus()
+    await userEvent.keyboard('{Enter}')
     for (const [field, value] of [
       ['Left', '10'],
       ['Top', '10'],
@@ -269,7 +270,8 @@ test.each([375, 1440])(
     await screen.findByRole('region', { name: 'Result' })
     const originalOutput = download.mock.calls[0][0] as Blob
 
-    await userEvent.click(screen.getByRole('button', { name: 'Add area' }))
+    view.container.querySelector('canvas')!.focus()
+    await userEvent.keyboard('{Enter}')
     for (const [field, value] of [
       ['Left', '100'],
       ['Top', '10'],

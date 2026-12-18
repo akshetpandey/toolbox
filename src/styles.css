@@ -683,3 +683,26 @@ input[type='range'].dual-range::-moz-range-thumb {
 .studio-header .action-slot button {
   min-width: 0;
 }
+
+/* Keep the preview in view while scrolling through longer settings panels. */
+@media (min-width: 1152px) {
+  [data-split-preview] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(28rem, 39vw, 38rem);
+    background: var(--desk);
+  }
+  [data-split-preview] > :is([data-slot='tool-files'], .studio-preview) {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    min-height: min(74dvh, 48rem);
+    align-content: center;
+  }
+  [data-split-preview] > [data-slot='tool-controls'] {
+    background: var(--card);
+    border-inline-start: 1px solid var(--border);
+  }
+  [data-split-preview] .file-summary figure :is(img, video) {
+    max-height: 62dvh;
+  }
+}

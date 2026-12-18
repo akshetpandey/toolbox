@@ -333,9 +333,20 @@ export const workflows = {
   },
   '/images/redact': async (page, f, capture) => {
     await upload(page, f.photo)
-    await page.getByLabel('Image redaction canvas').waitFor()
-    await click(page, 'Add area')
-    await capture('edit', page.getByLabel('Image redaction canvas'))
+    const canvas = page.getByLabel('Image redaction canvas')
+    await canvas.scrollIntoViewIfNeeded()
+    await page.waitForFunction(
+      () => document.querySelector('canvas')?.height === 600,
+    )
+    const box = await canvas.boundingBox()
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.7, {
+      steps: 8,
+    })
+    await page.mouse.up()
+    await page.getByRole('button', { name: 'Area 1 · Box' }).waitFor()
+    await capture('edit', canvas)
     const { bytes } = await run(page, 'Download Without Metadata')
     const { center, height } = await imageInfo(page, bytes, 'image/png')
     assert.deepEqual(center, [0, 0, 0, 255])
