@@ -1,28 +1,40 @@
 import { defineConfig } from 'vite'
+import { cloudflare } from '@cloudflare/vite-plugin'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { ffmpegCorePlugin } from './vite-plugin-ffmpeg-core.ts'
 import { pandocWasmPlugin } from './vite-plugin-pandoc-wasm.ts'
-import { wasmPreviewPlugin } from './vite-plugin-wasm-preview.ts'
+import { wasmAssetsPlugin } from './vite-plugin-wasm-assets.ts'
 import { seoPagesPlugin } from './vite-plugin-seo-pages.ts'
 import { pdfAssetsPlugin } from './vite-plugin-pdf-assets.ts'
 import { toolPrefetchPlugin } from './vite-plugin-tool-prefetch.ts'
 
 const appShellChunk = 'app-shell'
 
-export default defineConfig({
+export default defineConfig(({ command, isPreview, mode }) => ({
   build: {
-    target: ['chrome135', 'safari26', 'firefox140'],
-    sourcemap: true,
-    modulePreload: { polyfill: false },
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          // Pack the static startup graph together. Routes and engines reached
-          // through dynamic imports still get their own chunks.
-          groups: [{ name: appShellChunk, tags: ['$initial'] }],
+    // The Vite-only preview reads the same assets as the packaged Worker.
+    outDir:
+      isPreview && mode === 'static'
+        ? '.cloudflare/output/v1/workers/default/assets'
+        : undefined,
+  },
+  environments: {
+    client: {
+      build: {
+        target: ['chrome135', 'safari26', 'firefox140'],
+        sourcemap: true,
+        modulePreload: { polyfill: false },
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              // Pack the static startup graph together. Routes and engines reached
+              // through dynamic imports still get their own chunks.
+              groups: [{ name: appShellChunk, tags: ['$initial'] }],
+            },
+          },
         },
       },
     },
@@ -53,7 +65,11 @@ export default defineConfig({
     pandocWasmPlugin(),
     pdfAssetsPlugin(),
     toolPrefetchPlugin(appShellChunk),
-    wasmPreviewPlugin(),
+    (!isPreview || mode === 'static') && wasmAssetsPlugin(),
+    // Use the Workers runtime for production builds and the full Worker preview.
+    // Development and the static browser tests need Vite's normal middleware.
+    (command === 'build' || (isPreview && mode !== 'static')) &&
+      cloudflare({ types: { generate: false } }),
     tailwindcss(),
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
@@ -75,4 +91,4 @@ export default defineConfig({
   worker: {
     format: 'es',
   },
-})
+}))

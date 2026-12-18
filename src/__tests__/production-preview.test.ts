@@ -2,11 +2,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gzipSync } from 'node:zlib'
+import { build } from 'vite'
+import { wasmAssetsPlugin } from '../../vite-plugin-wasm-assets.ts'
 
 describe('production preview command', () => {
   let preview: ChildProcess | undefined
@@ -19,13 +20,32 @@ describe('production preview command', () => {
   beforeAll(async () => {
     workspace = await mkdtemp(join(tmpdir(), 'toolbox-preview-'))
     assets = join(workspace, 'assets')
-    await mkdir(join(assets, 'nested'), { recursive: true })
+    await writeFile(
+      join(workspace, 'index.html'),
+      '<h1>Production preview</h1>',
+    )
+    // Include a late-emitted sidecar like PDF.js so both paths exercise the
+    // same compression hook that produces the Cloudflare assets.
+    await build({
+      root: workspace,
+      configFile: false,
+      logLevel: 'silent',
+      build: { outDir: assets },
+      plugins: [
+        wasmAssetsPlugin(),
+        {
+          name: 'test-wasm-assets',
+          generateBundle() {
+            for (const fileName of ['test.wasm', 'nested/module file.wasm']) {
+              this.emitFile({ type: 'asset', fileName, source: wasm })
+            }
+          },
+        },
+      ],
+    })
     await Promise.all([
-      writeFile(join(assets, 'test.wasm'), gzipSync(wasm)),
-      writeFile(join(assets, 'nested/module file.wasm'), gzipSync(wasm)),
       writeFile(join(assets, 'uncompressed.wasm'), wasm),
       writeFile(join(assets, 'app.js'), 'export const preview = true'),
-      writeFile(join(assets, 'index.html'), '<h1>Production preview</h1>'),
     ])
 
     // Exercise the documented command against a tiny build fixture instead of
