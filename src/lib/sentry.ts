@@ -1,18 +1,25 @@
 import {
+  browserSessionIntegration,
+  browserTracingIntegration,
   captureException,
+  consoleLoggingIntegration,
+  createUrlRouteProvider,
   init,
   makeFetchTransport,
+  replayIntegration,
   SDK_VERSION,
-} from '@sentry/react'
+} from '@sentry/browser'
 import type {
   BrowserOptions,
   Event,
   ExhaustiveDataCollection,
   StackFrame,
-} from '@sentry/react'
+} from '@sentry/browser'
 import { splitLanguagePath } from '@/i18n/locales'
 import { siteUrl } from './seo'
 import { isToolboxPagePath } from './toolPaths'
+import { isId, isSpanId, redactTelemetry, releaseId } from './sentryTelemetry'
+import { toolRoute } from './sentryReplay'
 
 const dsn =
   'https://38d29462f035766236e6351eab93e25d@o4509596293726208.ingest.us.sentry.io/4509596298575872'
@@ -74,13 +81,7 @@ function appStack(event: Event, frames: StackFrame[]) {
 function redactEvent(event: Event) {
   const exception = event.exception?.values?.at(-1)
   const source = sources.find((value) => value === event.tags?.source)
-  if (
-    !source ||
-    !exception ||
-    !event.event_id ||
-    !/^[a-f0-9]{32}$/u.test(event.event_id)
-  )
-    return null
+  if (!source || !exception || !isId(event.event_id)) return null
 
   const path = event.tags?.path
   const route =
@@ -88,22 +89,25 @@ function redactEvent(event: Event) {
   const type =
     exception.type && errorTypes.has(exception.type) ? exception.type : 'Error'
   const { frames, images } = appStack(event, exception.stacktrace?.frames ?? [])
+  const replayId = event.tags?.replayId
+  const trace = event.contexts?.trace
   return {
     event_id: event.event_id,
     timestamp: Number.isFinite(event.timestamp) ? event.timestamp : undefined,
     platform: 'javascript',
     environment: 'production',
-    release:
-      event.release && /^[a-f0-9]{40}$/u.test(event.release)
-        ? event.release
-        : undefined,
+    release: releaseId(event.release),
     level: 'error',
     sdk: {
-      name: 'sentry.javascript.react',
+      name: 'sentry.javascript.browser',
       version: SDK_VERSION,
-      settings: { infer_ip: 'never' },
+      settings: { infer_ip: 'auto' },
     },
-    tags: { source, route },
+    tags: { source, route, ...(isId(replayId) && { replayId }) },
+    contexts:
+      isId(trace?.trace_id) && isSpanId(trace?.span_id)
+        ? { trace: { trace_id: trace.trace_id, span_id: trace.span_id } }
+        : undefined,
     exception: {
       values: [
         {
@@ -127,7 +131,9 @@ function redactEvent(event: Event) {
 
 // Rebuild the envelope at the transport boundary. Attachments, trace headers
 // and SDK-internal events can bypass the normal beforeSend callback.
-const errorTransport: NonNullable<BrowserOptions['transport']> = (options) => {
+const redactingTransport: NonNullable<BrowserOptions['transport']> = (
+  options,
+) => {
   const transport = makeFetchTransport({
     ...options,
     fetchOptions: { credentials: 'omit', referrerPolicy: 'no-referrer' },
@@ -136,11 +142,11 @@ const errorTransport: NonNullable<BrowserOptions['transport']> = (options) => {
     flush: (timeout) => transport.flush(timeout),
     send([, items]) {
       const item = items[0]
-      if (
-        item?.[0].type !== 'event' ||
-        typeof item[1] !== 'object' ||
-        !('exception' in item[1])
-      )
+      if (item?.[0].type !== 'event') {
+        const envelope = redactTelemetry(items)
+        return envelope ? transport.send(envelope) : Promise.resolve({})
+      }
+      if (typeof item[1] !== 'object' || !('exception' in item[1]))
         return Promise.resolve({})
       const event = redactEvent(item[1])
       if (!event) return Promise.resolve({})
@@ -152,27 +158,66 @@ const errorTransport: NonNullable<BrowserOptions['transport']> = (options) => {
   }
 }
 
-init({
-  dsn,
-  defaultIntegrations: false,
-  sendClientReports: false,
-  maxBreadcrumbs: 0,
-  dataCollection: {
-    userInfo: false,
-    cookies: false,
-    httpHeaders: false,
-    httpBodies: [],
-    urlQueryParams: false,
-    genAI: { inputs: false, outputs: false },
-    mcp: { inputs: false, outputs: false },
-    databaseQueryData: false,
-    queues: false,
-    graphQL: { document: false, variables: false },
-    stackFrameVariables: false,
-    frameContextLines: 0,
-  } satisfies ExhaustiveDataCollection,
-  transport: errorTransport,
-})
+export function initSentry() {
+  init({
+    dsn,
+    routeProvider: createUrlRouteProvider(({ pathname }) =>
+      toolRoute(pathname),
+    ),
+    defaultIntegrations: false,
+    integrations: [
+      browserSessionIntegration(),
+      browserTracingIntegration({
+        traceFetch: false,
+        traceXHR: false,
+      }),
+      consoleLoggingIntegration(),
+      replayIntegration({
+        maskAllText: true,
+        maskAllInputs: true,
+        blockAllMedia: true,
+        block: [
+          '.source-slot',
+          '[data-slot="tool-files"]',
+          '.studio-preview',
+          'canvas',
+          'iframe',
+          'object',
+          'embed',
+          'input',
+          'textarea',
+          '[contenteditable]',
+          'a[download]',
+        ],
+        networkCaptureBodies: false,
+        beforeAddRecordingEvent: () => null,
+        // The transport inspects the uncompressed DOM before sending it.
+        useCompression: false,
+      }),
+    ],
+    tracesSampleRate: 1,
+    tracePropagationTargets: [],
+    replaysSessionSampleRate: 0.1,
+    replaysOnErrorSampleRate: 1,
+    sendClientReports: false,
+    maxBreadcrumbs: 0,
+    dataCollection: {
+      userInfo: true,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      queues: false,
+      graphQL: { document: false, variables: false },
+      stackFrameVariables: false,
+      frameContextLines: 0,
+    } satisfies ExhaustiveDataCollection,
+    transport: redactingTransport,
+  })
+}
 
 export function captureError(
   error: unknown,

@@ -4,39 +4,63 @@ import { setupErrorReporting } from '../errorReporting'
 import { reportToolError } from '../reportToolError'
 import { siteUrl } from '../seo'
 
-const captureError = vi.hoisted(() => vi.fn())
-vi.mock('../sentry', () => ({ captureError }))
+const { captureError, initSentry, loadReactApp } = vi.hoisted(() => ({
+  captureError: vi.fn(),
+  initSentry: vi.fn(),
+  loadReactApp: vi.fn(() => ({ renderApp: vi.fn() })),
+}))
+vi.mock('../sentry', () => ({ captureError, initSentry }))
+vi.mock('../../renderApp', loadReactApp)
 
-function setup(production: boolean, origin: string) {
+function setLocation(production: boolean, origin: string) {
   vi.stubEnv('PROD', production)
   const target = Object.assign(new EventTarget(), {
     location: { origin, pathname: '/es/images/ocr' },
   })
   vi.stubGlobal('window', target)
-  return setupErrorReporting()
 }
 
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   captureError.mockReset()
+  initSentry.mockReset()
 })
 
-it('leaves development, previews and self-hosted copies alone', async () => {
+it('initializes Sentry before the React module loads', async () => {
+  setLocation(true, siteUrl)
+  await import('../../main')
+  await vi.dynamicImportSettled()
+  expect(initSentry).toHaveBeenCalledOnce()
+  expect(loadReactApp).toHaveBeenCalledOnce()
+  expect(initSentry).toHaveBeenCalledBefore(loadReactApp)
+})
+
+it('leaves development, previews and self-hosted copies alone', () => {
   for (const [prod, origin] of [
     [false, siteUrl],
     [true, 'http://localhost:4173'],
     [true, siteUrl + '.example.com'],
   ] as const) {
-    expect(setup(prod, origin)).toBeUndefined()
+    setLocation(prod, origin)
+    expect(setupErrorReporting()).toBeUndefined()
     reportToolError(new Error())
   }
-  await vi.dynamicImportSettled()
+  expect(initSentry).not.toHaveBeenCalled()
   expect(captureError).not.toHaveBeenCalled()
 })
 
-it('handles global and React errors and reports only unexpected processing failures', async () => {
-  const handlers = setup(true, siteUrl)!
+it('allows startup to continue if monitoring fails', () => {
+  setLocation(true, siteUrl)
+  initSentry.mockImplementationOnce(() => {
+    throw new Error('Monitoring unavailable')
+  })
+  expect(setupErrorReporting()).toBeUndefined()
+})
+
+it('handles global and React errors and reports only unexpected processing failures', () => {
+  setLocation(true, siteUrl)
+  const handlers = setupErrorReporting()!
   const error = new TypeError()
   window.dispatchEvent(new ErrorEvent('error', { error }))
   window.dispatchEvent(
@@ -48,7 +72,6 @@ it('handles global and React errors and reports only unexpected processing failu
   reportToolError(error)
   reportToolError(new MessageError('imagesOcrNoTextWasFoundTryA'))
   reportToolError(new DOMException('Cancelled', 'AbortError'))
-  await vi.dynamicImportSettled()
   expect(captureError.mock.calls).toEqual(
     [
       'window',

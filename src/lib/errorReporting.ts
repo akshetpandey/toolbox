@@ -1,5 +1,5 @@
 import { siteUrl } from './seo'
-import type { ErrorSource } from './sentry'
+import { captureError, initSentry, type ErrorSource } from './sentry'
 
 function enabled() {
   return (
@@ -9,8 +9,6 @@ function enabled() {
   )
 }
 
-// Register before loading translations or hydrating. Keep the SDK off the
-// startup path, and never let a failed import or report break the workspace.
 export function reportError(error: unknown, source: ErrorSource) {
   if (
     !enabled() ||
@@ -18,16 +16,21 @@ export function reportError(error: unknown, source: ErrorSource) {
       error.name === 'AbortError')
   )
     return
-  const path = window.location.pathname
-  void import('./sentry')
-    .then(({ captureError }) => captureError(error, source, path))
-    .catch(() => {
-      // Offline or blocked by the browser.
-    })
+  try {
+    captureError(error, source, window.location.pathname)
+  } catch {
+    // Reporting must never interrupt the tool's own error handling.
+  }
 }
 
 export function setupErrorReporting() {
   if (!enabled()) return
+  try {
+    initSentry()
+  } catch {
+    // The workspace must still open if monitoring is unavailable.
+    return
+  }
   window.addEventListener('error', (event) =>
     reportError(event.error, 'window'),
   )

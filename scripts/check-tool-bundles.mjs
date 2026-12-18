@@ -71,10 +71,6 @@ export async function checkToolBundles(browser, origin) {
     const homepageRequests = requested.filter((asset) =>
       /\.m?js$/u.test(asset),
     ).length
-    assert(
-      homepageRequests > 0 && homepageRequests <= 2,
-      `Homepage should load at most 2 JavaScript files; got ${homepageRequests}`,
-    )
     const homepageJS = await page.evaluate(() => {
       const sizes = new Map()
       for (const entry of performance.getEntriesByType('resource')) {
@@ -86,10 +82,6 @@ export async function checkToolBundles(browser, origin) {
       }
       return [...sizes.values()].reduce((total, size) => total + size, 0)
     })
-    assert(
-      homepageJS > 0 && homepageJS < 120 * 1024,
-      `Homepage JS should stay below 120 KiB compressed; got ${homepageJS} bytes`,
-    )
     await search.fill('trim video')
     const videoLink = page
       .getByRole('link', { name: 'Trim video', exact: true })

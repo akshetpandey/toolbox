@@ -32,18 +32,23 @@ Files, edits, and results stay in browser memory as you move between tools.
 Refreshing or closing the page clears that workspace; download any results you
 want to keep.
 
-### Error reporting
+### Diagnostics and file privacy
 
-On `https://toolbox.computer`, the production client loads Sentry on the first
-unexpected error. It reports the error category, the matching tool route, the
-release, and locations in the app's JavaScript bundles. Reports exclude error
-messages, filenames, file contents, form values, request data, and attachments.
-Session replay, session tracking, performance tracing, and console capture are
-disabled. Like any network request, a report exposes the connection's IP address
-to the receiver. The SDK requests that Sentry skip IP inference.
+On `https://toolbox.computer`, Sentry starts before React so it can report
+startup failures. The production site enables IP address inference, session
+tracking, console logging, and performance tracing for all page loads and
+navigations. It samples 10% of sessions for replay and buffers the rest locally
+for replay if an error occurs.
 
-Development, local previews, and self-hosted copies do not send reports to the
-Toolbox project.
+The client filters each report before sending it. Errors include a category,
+known tool route, release, and locations in the app's JavaScript bundles.
+Console logs retain severity and a subsystem label. Replays show layout and
+interactions with text and inputs masked and file previews and media blocked.
+Raw error messages, console arguments, filenames, file contents, metadata,
+request bodies, and attachments are excluded.
+
+Development, local previews, and self-hosted copies do not send diagnostics
+to the Toolbox project.
 
 ## Getting started
 
@@ -127,7 +132,8 @@ src/
 ├── hooks/           # Session workspaces, engine loading, and prefetching
 ├── lib/             # File processing, tool catalog, and shared utilities
 ├── routes/          # Homepage, category layouts, and individual tool pages
-├── main.tsx         # Browser entry point
+├── main.tsx         # Browser startup and error reporting
+├── renderApp.tsx    # React hydration and client rendering
 └── worker.ts        # Static asset serving, redirects, and WASM response headers
 scripts/             # WASM compression, bundle checks, and workflow tests
 public/              # Static assets, models, and security headers

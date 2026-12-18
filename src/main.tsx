@@ -1,39 +1,7 @@
-import { createRoot, hydrateRoot } from 'react-dom/client'
-import { RouterProvider } from '@tanstack/react-router'
-import { RouterClient } from '@tanstack/react-router/ssr/client'
-import { AppProviders, createAppRouter } from './app'
-
-import { loadTranslator } from '@/i18n/catalogs'
-import { splitLanguagePath } from '@/i18n/locales'
 import { setupErrorReporting } from '@/lib/errorReporting'
-
 import './styles.css'
 
+// The dynamic import keeps React and the router out of the startup module.
+// Global error handlers must be ready even if the app bundle fails to load.
 const errorHandlers = setupErrorReporting()
-await loadTranslator(splitLanguagePath(window.location.pathname).language)
-
-const router = createAppRouter()
-
-const root = document.getElementById('root')!
-if (
-  root.dataset.prerenderPath === window.location.pathname &&
-  window.$_TSR?.router
-) {
-  hydrateRoot(
-    root,
-    <AppProviders router={router}>
-      <RouterClient router={router} />
-    </AppProviders>,
-    errorHandlers,
-  )
-} else {
-  // Render from scratch when the HTML or router bootstrap cannot be hydrated.
-  document.head
-    .querySelectorAll('[data-toolbox-head]')
-    .forEach((tag) => tag.remove())
-  createRoot(root, errorHandlers).render(
-    <AppProviders router={router}>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  )
-}
+void import('./renderApp').then(({ renderApp }) => renderApp(errorHandlers))

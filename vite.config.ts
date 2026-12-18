@@ -30,9 +30,16 @@ export default defineConfig(({ command, isPreview, mode }) => ({
         rolldownOptions: {
           output: {
             codeSplitting: {
-              // Pack the static startup graph together. Routes and engines reached
-              // through dynamic imports still get their own chunks.
-              groups: [{ name: appShellChunk, tags: ['$initial'] }],
+              // Initialize reporting first, then load the React shell together.
+              // Tool routes and processing engines stay lazy.
+              groups: [
+                { name: 'bootstrap', tags: ['$initial'] },
+                {
+                  name: appShellChunk,
+                  test: /[\\/]src[\\/]renderApp\.tsx$/u,
+                  includeDependenciesRecursively: true,
+                },
+              ],
             },
           },
         },
