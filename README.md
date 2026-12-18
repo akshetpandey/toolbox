@@ -32,13 +32,17 @@ Files, edits, and results stay in browser memory as you move between tools.
 Refreshing or closing the page clears that workspace; download any results you
 want to keep.
 
-### Diagnostics and file privacy
+### Analytics, diagnostics, and file privacy
 
-On `https://toolbox.computer`, Sentry starts before React so it can report
-startup failures. The production site enables IP address inference, session
-tracking, console logging, and performance tracing for all page loads and
-navigations. It samples 10% of sessions for replay and buffers the rest locally
-for replay if an error occurs.
+On `https://toolbox.computer`, Google Tag Manager loads Google Analytics
+to measure page views, including navigation between tools. Toolbox adds
+only the initialization timestamp to the data layer. The container manages
+analytics events. Local previews and self-hosted copies skip the container.
+
+Sentry starts before React to report startup failures on the production site.
+It enables IP address inference, session tracking, console logging, and
+performance tracing for all page loads and navigations. It samples 10% of
+sessions for replay and buffers the rest locally for replay if an error occurs.
 
 The client filters each report before sending it. Errors include a category,
 known tool route, release, and locations in the app's JavaScript bundles.
