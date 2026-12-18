@@ -37,8 +37,6 @@ export default defineConfig({
       '@imagemagick/magick-wasm',
       'libimagequant-wasm',
       'pdfjs-dist',
-      'tesseract.js',
-      'tesseract.js-core',
       'onnxruntime-web/wasm',
       '@uswriting/exiftool',
       'hash-wasm',

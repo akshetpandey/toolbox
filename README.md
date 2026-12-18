@@ -120,8 +120,13 @@ public/              # Static assets, models, and security headers
 ```
 
 Processing engines include ImageMagick and libimagequant for images, FFmpeg for
-video and audio, pdf-lib and PDF.js for PDFs, Tesseract for OCR, 7z-wasm for
+video and audio, pdf-lib and PDF.js for PDFs, SumoOCR Tiny for OCR, 7z-wasm for
 archives, and Pandoc with Typst for document conversion.
+
+Image OCR and searchable PDFs share a browser worker running [SumoOCR Tiny](https://huggingface.co/docsumo/sumoOCR-tiny)
+with ONNX Runtime Web (WASM). The detector, recognizer and character map ship
+with the app. PDF OCR adds invisible text to scanned pages and skips pages
+that already contain selectable text. See [model attribution](./public/models/SUMOOCR-NOTICE.txt).
 
 When adding a tool, use the existing layouts and category contexts, keep file
 processing in the browser, and register it in `src/lib/tools.ts`. Keep heavy

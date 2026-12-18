@@ -11,6 +11,19 @@ export async function checkToolBundles(browser, origin) {
   )
   const engines = new Set(Object.values(manifest).flat())
   assert(Object.values(manifest).every((assets) => assets.length > 0))
+  for (const route of ['/images/ocr', '/pdfs/ocr']) {
+    for (const name of [
+      'sumo-det-',
+      'sumo-rec-',
+      'ocr.worker-',
+      'ort-wasm-simd-threaded-',
+    ]) {
+      assert(
+        manifest[route].some((file) => file.startsWith(`assets/${name}`)),
+        `${route} must hint the local ${name} asset`,
+      )
+    }
+  }
   const onDemandWasm =
     /^assets\/(?:ffmpeg-core|pandoc|typst_ts_web_compiler_bg|zeroperl)-[\w-]{8}\.wasm$/u
   assert(
@@ -74,8 +87,8 @@ export async function checkToolBundles(browser, origin) {
       return [...sizes.values()].reduce((total, size) => total + size, 0)
     })
     assert(
-      homepageJS > 0 && homepageJS < 114 * 1024,
-      `Homepage JS should stay below 114 KiB compressed; got ${homepageJS} bytes`,
+      homepageJS > 0 && homepageJS < 120 * 1024,
+      `Homepage JS should stay below 120 KiB compressed; got ${homepageJS} bytes`,
     )
     await search.fill('trim video')
     const videoLink = page

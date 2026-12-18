@@ -1,4 +1,8 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
+
+@source '../index.html';
+@source './**/*.{ts,tsx}';
+@source not './**/__tests__/**';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -49,11 +53,6 @@ code,
   --border: oklch(0.914 0.009 264);
   --input: oklch(0.86 0.013 264);
   --ring: oklch(0.52 0.19 264);
-  --chart-1: oklch(0.65 0.22 264);
-  --chart-2: oklch(0.6 0.15 180);
-  --chart-3: oklch(0.7 0.18 120);
-  --chart-4: oklch(0.75 0.2 60);
-  --chart-5: oklch(0.8 0.15 300);
   --radius: 0.75rem;
   --shadow-card:
     0 1px 2px oklch(0.25 0.03 264 / 0.05), 0 1px 1px oklch(0.25 0.03 264 / 0.03);
@@ -62,17 +61,7 @@ code,
     0 2px 6px oklch(0.25 0.03 264 / 0.06);
 
   --sidebar: oklch(0.99 0.003 264);
-  --sidebar-foreground: oklch(0.26 0.02 266);
-  --sidebar-primary: oklch(0.52 0.19 264);
-  --sidebar-primary-foreground: oklch(0.99 0.004 264);
-  --sidebar-accent: oklch(0.952 0.026 264);
-  --sidebar-accent-foreground: oklch(0.36 0.14 264);
-  --sidebar-border: oklch(0.914 0.009 264);
-  --sidebar-ring: oklch(0.52 0.19 264);
 
-  --glass-bg: oklch(1 0 0 / 0.82);
-  --glass-border: oklch(0.914 0.009 264 / 0.6);
-  --glass-shadow: 0 8px 32px oklch(0 0 0 / 0.1);
   --checker: oklch(0.93 0.006 264);
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
@@ -104,25 +93,10 @@ code,
   --border: oklch(0.29 0.013 266);
   --input: oklch(0.36 0.016 266);
   --ring: oklch(0.72 0.15 264);
-  --chart-1: oklch(0.72 0.2 264);
-  --chart-2: oklch(0.67 0.2 180);
-  --chart-3: oklch(0.77 0.22 120);
-  --chart-4: oklch(0.82 0.25 60);
-  --chart-5: oklch(0.87 0.2 300);
   --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3);
   --shadow-raised:
     0 16px 40px -12px oklch(0 0 0 / 0.6), 0 2px 6px oklch(0 0 0 / 0.3);
   --sidebar: oklch(0.18 0.011 266);
-  --sidebar-foreground: oklch(0.92 0.006 264);
-  --sidebar-primary: oklch(0.72 0.15 264);
-  --sidebar-primary-foreground: oklch(0.17 0.03 266);
-  --sidebar-accent: oklch(0.26 0.04 264);
-  --sidebar-accent-foreground: oklch(0.92 0.05 264);
-  --sidebar-border: oklch(0.29 0.013 266);
-  --sidebar-ring: oklch(0.72 0.15 264);
-  --glass-bg: oklch(0.2 0.012 266 / 0.85);
-  --glass-border: oklch(0.29 0.013 266 / 0.6);
-  --glass-shadow: 0 8px 32px oklch(0 0 0 / 0.4);
   --checker: oklch(0.27 0.012 266);
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
@@ -152,11 +126,6 @@ code,
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -165,13 +134,6 @@ code,
   --shadow-card: var(--shadow-card);
   --shadow-raised: var(--shadow-raised);
   --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 @layer base {
@@ -226,15 +188,6 @@ code,
   progress {
     accent-color: var(--primary);
   }
-}
-
-/* Restrained shared surfaces keep attention on files and controls. */
-.glass,
-.glass-card,
-.flat-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-card);
 }
 
 .focus-ring {
@@ -329,20 +282,27 @@ input[type='range']:disabled {
   opacity: 0.5;
 }
 
-.text-display {
-  @apply text-4xl font-semibold tracking-tight;
+/* Reserve the arrow's space without hydrating an SVG for every directory link. */
+.tool-directory-link::after {
+  content: '';
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
 }
-.text-heading {
-  @apply text-2xl font-semibold tracking-tight;
-}
-.text-subheading {
-  @apply text-lg font-semibold;
-}
-.text-body {
-  @apply text-base leading-relaxed;
-}
-.text-caption {
-  @apply text-sm text-muted-foreground;
+@media (hover: hover) {
+  .tool-directory-link::after {
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14m-7-7 7 7-7 7'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+  .tool-directory-link:hover::after {
+    opacity: 0.6;
+  }
+  [dir='rtl'] .tool-directory-link::after {
+    transform: rotate(180deg);
+  }
 }
 
 .skip-link {

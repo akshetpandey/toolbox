@@ -1,0 +1,21 @@
+SumoOCR tiny
+Copyright 2026 Docsumo
+
+This product includes models from PaddleOCR (https://github.com/PaddlePaddle/PaddleOCR),
+Copyright PaddlePaddle Authors, licensed under the Apache License, Version 2.0:
+  - sumoocr/models/det.onnx: derived from the PP-OCRv6 tiny text detection model (converted to
+    ONNX opset 20 with fused Gelu(tanh) and post-training INT8 QDQ quantization).
+  - sumoocr/models/rec.onnx: SumoOCR tiny, fine-tuned by Docsumo from the PP-OCRv6 tiny text
+    recognition model (its output layer reduced to 758 Latin-script characters, converted to ONNX
+    opset 20 with fused Gelu(tanh) and post-training INT8 QDQ quantization).
+
+Toolbox distributes the detector and recognizer unchanged as sumo-det.onnx
+and sumo-rec.onnx, together with the recognition character map. See
+SUMOOCR-LICENSE.txt for the Apache License, Version 2.0.
+
+Source
+https://huggingface.co/docsumo/sumoOCR-tiny/tree/09471fb1612668491f9904a14e0407e76d7aaae8/sumoocr/models
+
+SHA-256
+78bed24595282cb897e1cd51e09fb620b85a0f8a7551d81cd640c49e933bf86e  sumo-det.onnx
+8db35a6113fab67651cda4f146899ca8fc4a0475d95f324b03964ec6519d2d2d  sumo-rec.onnx

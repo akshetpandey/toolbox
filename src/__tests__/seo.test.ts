@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import tailwindcss from '@tailwindcss/vite'
 import { build } from 'vite'
 import { expect, test } from 'vitest'
 import { canonicalUrl, homePage } from '@/lib/seo'
@@ -20,7 +21,7 @@ test('the build publishes the React workspace for each available tool', async ()
       configFile: false,
       logLevel: 'silent',
       resolve: { tsconfigPaths: true },
-      plugins: [pandocWasmPlugin(), seoPagesPlugin()],
+      plugins: [pandocWasmPlugin(), tailwindcss(), seoPagesPlugin()],
       build: { outDir, reportCompressedSize: false },
     })
     const read = (file: string) => readFile(join(outDir, file), 'utf8')

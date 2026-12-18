@@ -68,7 +68,12 @@ export async function renderPDFPage(
   try {
     await rendering.promise
     signal?.throwIfAborted()
-    return { canvas, width: dimensions.width, height: dimensions.height }
+    return {
+      canvas,
+      viewport,
+      width: dimensions.width,
+      height: dimensions.height,
+    }
   } catch (error) {
     canvas.width = 0
     throw error

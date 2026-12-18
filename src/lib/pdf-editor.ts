@@ -1,6 +1,6 @@
 import { MessageError } from '@/i18n/MessageError'
 import type { PDFDocument, PDFPage } from 'pdf-lib'
-import { pdfAssetsBase } from './pdf-asset-paths'
+import { embedPDFFont } from './pdf-font'
 import { loadEditablePDF, savePDF } from './pdf-edit'
 
 export type PDFFieldValue = string | boolean | string[]
@@ -83,22 +83,6 @@ export async function readPDFForm(file: Blob) {
   return { fields, unsupported }
 }
 
-let fontBytes: Promise<ArrayBuffer> | undefined
-function loadEditorFont() {
-  fontBytes ??= fetch(
-    `${pdfAssetsBase}pdfjs/standard_fonts/LiberationSans-Regular.ttf`,
-  )
-    .then((response) => {
-      if (!response.ok) throw new MessageError('pdfEditorThePDFFontCouldNotBe')
-      return response.arrayBuffer()
-    })
-    .catch((error: unknown) => {
-      fontBytes = undefined
-      throw error
-    })
-  return fontBytes
-}
-
 /** Map coordinates in the displayed crop box back to the PDF's unrotated page. */
 function displayPosition(page: PDFPage, left: number, bottom: number) {
   const crop = page.getCropBox()
@@ -142,13 +126,7 @@ export async function editPDF(
     changes.length > 0 || marks.some((mark) => mark.type === 'text')
   let font
   if (needsFont) {
-    const [{ default: fontkit }, bytes] = await Promise.all([
-      import('@pdf-lib/fontkit'),
-      loadEditorFont(),
-    ])
-    signal.throwIfAborted()
-    document.registerFontkit(fontkit)
-    font = await document.embedFont(bytes, { subset: true })
+    font = await embedPDFFont(document, signal)
     const supported = new Set(font.getCharacterSet())
     const strings = [
       ...changes.flatMap(([, value]) =>

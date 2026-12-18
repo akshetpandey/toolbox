@@ -1,5 +1,7 @@
 import { useLocale, useTranslator } from '@/i18n/LocaleContext'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { languagePath } from '@/i18n/locales'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import type { MouseEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Search, ShieldCheck, X, ArrowUpRight } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -20,11 +22,34 @@ function App() {
   const t = useTranslator()
   const { tools: allTools, categories: toolCategories } = getToolCatalog(t)
   const homePage = getHomePage(t)
+  const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState<
     'idle' | 'loading' | 'unavailable' | typeof findTools
   >('idle')
   const searchInput = useRef<HTMLInputElement>(null)
+
+  // Directory links have fixed destinations and are never active on the homepage.
+  // Build their localized hrefs without subscribing every row to route changes.
+  function toolLink(to: (typeof allTools)[number]['route']) {
+    return {
+      href: languagePath(language, to),
+      onClick(event: MouseEvent<HTMLAnchorElement>) {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.shiftKey
+        )
+          return
+        event.preventDefault()
+        void navigate({ to })
+      },
+    }
+  }
+
   const loadSearch = () => {
     if (search === 'loading' || typeof search === 'function') return
     setSearch('loading')
@@ -157,9 +182,9 @@ function App() {
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
             {(hasQuery ? (matches ?? []) : popular).map((tool) => (
-              <Link
-                key={language + tool.route}
-                to={tool.route}
+              <a
+                key={tool.route}
+                {...toolLink(tool.route)}
                 className="tool-card group flex min-w-0 items-start gap-3.5 rounded-xl border border-border bg-card p-4 shadow-card transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised focus-ring sm:flex-col sm:gap-0 sm:p-5"
               >
                 <span className="flex shrink-0 items-center justify-between sm:mb-4 sm:w-full">
@@ -182,7 +207,7 @@ function App() {
                     {tool.description}
                   </p>
                 </span>
-              </Link>
+              </a>
             ))}
           </div>
           {matches?.length === 0 && (
@@ -253,21 +278,16 @@ function App() {
                 <ul>
                   {category.tools.map((tool) => (
                     <li key={tool.route}>
-                      <Link
-                        key={language}
-                        to={tool.route}
-                        className="group flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-ring"
+                      <a
+                        {...toolLink(tool.route)}
+                        className="tool-directory-link group flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-ring"
                       >
                         <tool.icon
                           aria-hidden="true"
                           className="size-4 shrink-0 opacity-60 group-hover:opacity-100"
                         />
                         <span className="min-w-0 flex-1">{tool.name}</span>
-                        <ArrowRight
-                          aria-hidden="true"
-                          className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-60 rtl:rotate-180"
-                        />
-                      </Link>
+                      </a>
                     </li>
                   ))}
                 </ul>
