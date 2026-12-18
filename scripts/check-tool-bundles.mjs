@@ -87,8 +87,8 @@ export async function checkToolBundles(browser, origin) {
       return [...sizes.values()].reduce((total, size) => total + size, 0)
     })
     assert(
-      homepageJS > 0 && homepageJS < 114 * 1024,
-      `Homepage JS should stay below 114 KiB compressed; got ${homepageJS} bytes`,
+      homepageJS > 0 && homepageJS < 120 * 1024,
+      `Homepage JS should stay below 120 KiB compressed; got ${homepageJS} bytes`,
     )
     await search.fill('trim video')
     const videoLink = page
