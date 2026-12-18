@@ -5,6 +5,8 @@ interface Engine {
   packages: string[]
   /** Original names of assets emitted at fingerprinted paths. */
   assets?: string[]
+  /** Vite emits worker bundles and their assets without the original names. */
+  workerAssets?: RegExp
   /** URLs used by engines that resolve their own sidecars. */
   static?: string[]
 }
@@ -40,12 +42,10 @@ const engines = {
     assets: ['pdf-engines/pdfjs/pdf.worker.min.mjs'],
   },
   ocr: {
-    packages: ['tesseract.js'],
-    // Tesseract selects its core variant at runtime. Hint the common assets.
-    assets: [
-      'pdf-engines/tesseract/worker.min.js',
-      'pdf-engines/tesseract/eng.traineddata.gz',
-    ],
+    packages: [],
+    assets: ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'],
+    workerAssets:
+      /^assets\/(?:ocr\.worker-[\w-]{8}\.js|sumo-(?:det|rec)-[\w-]{8}\.onnx)$/u,
   },
   qr: { packages: ['qrcode'] },
   pdfFont: {
@@ -93,7 +93,7 @@ const toolEngines = {
   pdfOrganize: ['editPDF', 'renderPDF'],
   pdfFromImages: ['editPDF'],
   pdfToImages: ['editPDF', 'renderPDF', 'zip'],
-  pdfOCR: ['editPDF', 'renderPDF', 'ocr'],
+  pdfOCR: ['editPDF', 'renderPDF', 'pdfFont', 'ocr'],
   pdfRedact: ['editPDF', 'renderPDF'],
   pdfSign: ['editPDF'],
   pdfWatermark: ['editPDF'],
@@ -172,7 +172,8 @@ export function toolPrefetchPlugin(startupChunk: string): Plugin {
               )
                 addChunk(entry.fileName)
             } else if (
-              engine.assets?.some((name) => entry.names.includes(name))
+              engine.assets?.some((name) => entry.names.includes(name)) ||
+              engine.workerAssets?.test(entry.fileName)
             ) {
               files.add(entry.fileName)
             }

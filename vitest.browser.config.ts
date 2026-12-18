@@ -33,8 +33,6 @@ export default defineConfig({
       '@ffmpeg/util',
       'pandoc-wasm',
       'pdfjs-dist',
-      'tesseract.js',
-      'tesseract.js-core',
       'onnxruntime-web/wasm',
       'docx',
       '7z-wasm',

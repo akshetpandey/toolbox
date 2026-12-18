@@ -1,17 +1,20 @@
 import { message } from '@/i18n/messages'
-import type { LocalizedMessage, MessageKey } from '@/i18n/messages'
+import type { LocalizedMessage } from '@/i18n/messages'
 import { MessageError } from '@/i18n/MessageError'
-import type { Worker } from 'tesseract.js'
-import { pdfAssetsBase } from './pdf-asset-paths'
-import { canvasBlob } from './pdf-edit'
+import { readingOrder } from './ocr-layout'
+import type { OCRLine } from './ocr-layout'
 
-export function abortable<T>(
-  promise: Promise<T>,
-  signal: AbortSignal,
-  reason: MessageKey = 'ocrStopped',
-) {
+function abortable<T>(promise: Promise<T>, signal: AbortSignal) {
   return new Promise<T>((resolve, reject) => {
-    const abort = () => reject(new MessageError(reason))
+    const abort = () =>
+      reject(
+        new MessageError(
+          signal.reason instanceof DOMException &&
+            signal.reason.name === 'TimeoutError'
+            ? 'ocrEngineTimedOut'
+            : 'ocrStopped',
+        ),
+      )
     signal.addEventListener('abort', abort, { once: true })
     if (signal.aborted) abort()
     void promise
@@ -20,55 +23,62 @@ export function abortable<T>(
   })
 }
 
-/** Use the same local OCR assets for images and scanned PDFs. */
+type OCRReply = 'ready' | 'error' | number | OCRLine[]
+
+/** The caller processes one page at a time and terminates in a finally block. */
 export async function createOCRWorker(
   signal: AbortSignal,
   onStatus?: (message: LocalizedMessage) => void,
-): Promise<Worker> {
+) {
   signal.throwIfAborted()
-  const {
-    default: { createWorker, OEM, PSM },
-  } = await import('tesseract.js/dist/tesseract.esm.min.js')
-  signal.throwIfAborted()
-  const assetBase = new URL(`${pdfAssetsBase}tesseract/`, location.origin).href
-  const startupSignal = AbortSignal.any([signal, AbortSignal.timeout(30_000)])
-  const initialization = new Promise<Worker>((resolve, reject) => {
-    void createWorker('eng', OEM.LSTM_ONLY, {
-      workerPath: `${assetBase}worker.min.js`,
-      corePath: assetBase,
-      langPath: assetBase,
-      workerBlobURL: false,
-      logger: ({ status, progress }) => {
-        if (!signal.aborted)
-          onStatus?.(
-            status === 'recognizing text'
-              ? message('ocrRecognizingText', {
-                  percent: Math.round(progress * 100),
-                })
-              : message('imagesOcrLoadingTextRecognition'),
-          )
-      },
-      errorHandler: (cause: unknown) =>
-        reject(new MessageError('ocrEngineCouldNotLoad', undefined, { cause })),
-    }).then((worker) => {
-      if (startupSignal.aborted) void worker.terminate()
-      else resolve(worker)
-    }, reject)
+  const worker = new Worker(new URL('./ocr.worker.ts', import.meta.url), {
+    type: 'module',
   })
-  const worker = await abortable(
-    initialization,
-    startupSignal,
-    'ocrEngineTimedOut',
-  )
+  function nextResult(starting = false) {
+    return new Promise<OCRLine[]>((resolve, reject) => {
+      const fail = () =>
+        reject(
+          new MessageError(
+            starting
+              ? 'ocrEngineCouldNotLoad'
+              : 'pDFActionYourFileCouldNotBeProcessed',
+          ),
+        )
+      worker.onerror = fail
+      worker.onmessageerror = fail
+      worker.onmessage = ({ data }: MessageEvent<OCRReply>) => {
+        if (data === 'error') fail()
+        else if (typeof data === 'number') {
+          if (!signal.aborted)
+            onStatus?.(message('ocrRecognizingText', { percent: data }))
+        } else resolve(data === 'ready' ? [] : data)
+      }
+    })
+  }
   try {
     await abortable(
-      worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO }),
-      signal,
+      nextResult(true),
+      AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
     )
-    return worker
   } catch (error) {
-    await worker.terminate()
+    worker.terminate()
     throw error
+  }
+  return {
+    async recognize(canvas: HTMLCanvasElement) {
+      signal.throwIfAborted()
+      const bitmap = await createImageBitmap(canvas)
+      try {
+        signal.throwIfAborted()
+        onStatus?.(message('ocrRecognizingText', { percent: 0 }))
+        const result = nextResult()
+        worker.postMessage(bitmap, [bitmap])
+        return readingOrder(await abortable(result, signal))
+      } finally {
+        bitmap.close()
+      }
+    },
+    terminate: () => worker.terminate(),
   }
 }
 
@@ -90,20 +100,19 @@ export async function recognizeImageText(
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(image.width * scale))
   canvas.height = Math.max(1, Math.round(image.height * scale))
-  let worker: Worker | undefined
+  let worker: Awaited<ReturnType<typeof createOCRWorker>> | undefined
   try {
     const context = canvas.getContext('2d')
     if (!context) throw new MessageError('ocrImageRenderingIsUnavailable')
     context.fillStyle = '#ffffff'
     context.fillRect(0, 0, canvas.width, canvas.height)
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    const blob = await canvasBlob(canvas, 'image/png')
     worker = await createOCRWorker(signal, onStatus)
-    const { data } = await abortable(worker.recognize(blob), signal)
+    const rows = await worker.recognize(canvas)
     signal.throwIfAborted()
-    return data.text.trim()
+    return rows.map((row) => row.map((line) => line.text).join(' ')).join('\n')
   } finally {
     canvas.width = 0
-    await worker?.terminate()
+    worker?.terminate()
   }
 }

@@ -48,7 +48,6 @@
     "@radix-ui/react-tooltip": "^1.4.1",
     "@sentry/react": "^11.9.0",
     "@tanstack/react-router": "^1.170.46",
-    "@tesseract.js-data/eng": "1.0.0",
     "@uswriting/exiftool": "^1.0.9",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -68,8 +67,6 @@
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.3",
-    "tesseract.js": "7.0.0",
-    "tesseract.js-core": "7.0.0",
     "wasmagic": "^1.0.12"
   },
   "devDependencies": {

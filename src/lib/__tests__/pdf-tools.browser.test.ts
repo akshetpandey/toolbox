@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { PDFArray, PDFDocument, PDFName, rgb } from 'pdf-lib'
+import { PDFArray, PDFDocument, PDFName, degrees, rgb } from 'pdf-lib'
 import { unzipSync } from 'fflate'
 import {
   canvasBlob,
@@ -164,6 +164,80 @@ describe('browser-only PDF tools', () => {
     const result = await makeSearchablePDF(scan, signal, () => undefined)
     expect(result.recognized).toBe(1)
     expect(await renderedText(result.blob)).toMatch(/TOOLBOX\s+SEARCH/)
+  })
+
+  test('adds aligned invisible OCR on a rotated crop and leaves text and blank pages alone', async () => {
+    const pdf = await PDFDocument.create()
+    pdf.addPage().drawText('Original text')
+    const canvas = document.createElement('canvas')
+    canvas.width = 640
+    canvas.height = 240
+    const ctx = canvas.getContext('2d')!
+    ctx.font = 'bold 44px Arial'
+    ctx.fillText('TOOLBOX SEARCH', 55, 120)
+    const scan = await pdf.embedPng(canvas.toDataURL())
+    const page = pdf.addPage([300, 700])
+    page.setCropBox(30, 30, 240, 640)
+    page.setRotation(degrees(90))
+    page.drawImage(scan, {
+      x: 270,
+      y: 30,
+      width: 640,
+      height: 240,
+      rotate: degrees(90),
+    })
+    pdf.addPage([200, 100])
+    const original = await savePDF(pdf)
+
+    const progress: number[] = []
+    const result = await makeSearchablePDF(original, signal, (status) =>
+      progress.push(Number(status.values?.page)),
+    )
+    expect(result.recognized).toBe(1)
+    expect(progress).toEqual([2, 3])
+    expect(await renderedText(result.blob, 1)).toBe('Original text')
+    expect(await renderedText(result.blob, 3)).toBe('')
+
+    const before = await openBrowserPDF(original)
+    const after = await openBrowserPDF(result.blob)
+    try {
+      const rotated = await after.getPage(2)
+      expect(rotated.rotate).toBe(90)
+      expect(rotated.view).toEqual([30, 30, 270, 670])
+      const { canvas: rendered, viewport } = await renderPDFPage(rotated, 1)
+      const { canvas: reference } = await renderPDFPage(
+        await before.getPage(2),
+        1,
+      )
+      expect(rendered.toDataURL() === reference.toDataURL()).toBe(true)
+      const { items } = await rotated.getTextContent()
+      const item = items.find(
+        (item) => 'str' in item && item.str.includes('TOOLBOX'),
+      )
+      if (!item || !('str' in item)) throw new Error('Missing OCR text')
+      const [x, y] = viewport.convertToViewportPoint(
+        Number(item.transform[4]),
+        Number(item.transform[5]),
+      ) as [number, number]
+      expect(Math.abs(x - 55)).toBeLessThan(15)
+      expect(Math.abs(y - 120)).toBeLessThan(15)
+      expect(
+        Math.abs(item.width - ctx.measureText('TOOLBOX SEARCH').width),
+      ).toBeLessThan(30)
+    } finally {
+      await before.loadingTask.destroy()
+      await after.loadingTask.destroy()
+    }
+  })
+
+  test('returns the same input when every page is searchable or blank', async () => {
+    const pdf = await PDFDocument.create()
+    pdf.addPage().drawText('Already searchable')
+    pdf.addPage([400, 300])
+    const input = await savePDF(pdf)
+    const result = await makeSearchablePDF(input, signal, () => undefined)
+    expect(result.recognized).toBe(0)
+    expect(result.blob).toBe(input)
   })
 
   test('adds stamps while keeping the original text selectable', async () => {

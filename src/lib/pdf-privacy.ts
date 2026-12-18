@@ -2,7 +2,11 @@ import { message } from '@/i18n/messages'
 import type { LocalizedMessage } from '@/i18n/messages'
 import { MessageError } from '@/i18n/MessageError'
 import { canvasBlob, loadEditablePDF, savePDF } from './pdf-edit'
-import { abortable, createOCRWorker } from './ocr'
+import type { PDFFont, PDFPage } from 'pdf-lib'
+import type { PageViewport } from 'pdfjs-dist'
+import { createOCRWorker } from './ocr'
+import type { OCRLine } from './ocr-layout'
+import { embedPDFFont } from './pdf-font'
 import {
   openBrowserPDF,
   PDF_REDACTION_SCALE,
@@ -85,61 +89,91 @@ export async function redactPDF(
   }
 }
 
+async function addTextLayer(
+  page: PDFPage,
+  viewport: PageViewport,
+  font: PDFFont,
+  lines: OCRLine[],
+) {
+  const {
+    beginText,
+    endText,
+    pushGraphicsState,
+    popGraphicsState,
+    setFontAndSize,
+    setTextRenderingMode,
+    TextRenderingMode,
+    setTextMatrix,
+    showText,
+  } = await import('pdf-lib')
+  const key = page.node.newFontDictionary('OCR', font.ref)
+  page.pushOperators(
+    pushGraphicsState(),
+    beginText(),
+    setTextRenderingMode(TextRenderingMode.Invisible),
+    setFontAndSize(key, 1),
+  )
+  for (const line of lines) {
+    const advance = font.widthOfTextAtSize(line.text, 1)
+    if (!advance) continue
+    // PDF.js renders the rotated crop box, in pixels with y pointing down.
+    // Fit the line's advance and baseline back onto the original PDF page.
+    const [x, y] = viewport.convertToPdfPoint(line.x, line.y) as [
+      number,
+      number,
+    ]
+    const angle = (viewport.rotation * Math.PI) / 180 - line.angle
+    const cos = Math.cos(angle)
+    const sin = Math.sin(angle)
+    const scale = viewport.scale * viewport.userUnit
+    const width = line.width / scale
+    const height = line.height / scale
+    // Put the baseline three quarters of the way down the detected line.
+    page.pushOperators(
+      setTextMatrix(
+        (cos * width) / advance,
+        (sin * width) / advance,
+        -sin * height,
+        cos * height,
+        x - (cos * width) / 2 + (sin * height) / 4,
+        y - (sin * width) / 2 - (cos * height) / 4,
+      ),
+      showText(font.encodeText(line.text)),
+    )
+  }
+  page.pushOperators(endText(), popGraphicsState())
+}
+
 export async function makeSearchablePDF(
   file: Blob,
   signal: AbortSignal,
   onStatus: (message: LocalizedMessage) => void,
 ) {
-  const { PDFDocument } = await import('pdf-lib')
-  const output = await PDFDocument.create()
-  const original = await loadEditablePDF(file)
+  signal.throwIfAborted()
+  const output = await loadEditablePDF(file)
   const source = await openBrowserPDF(file)
   let worker: Awaited<ReturnType<typeof createOCRWorker>> | undefined
+  let font: PDFFont | undefined
   let recognized = 0
   try {
     for (let page = 1; page <= source.numPages; page++) {
       signal.throwIfAborted()
       const originalPage = await source.getPage(page)
       const existing = await originalPage.getTextContent()
-      if (existing.items.some((item) => 'str' in item && item.str.trim())) {
-        const [copy] = await output.copyPages(original, [page - 1])
-        output.addPage(copy)
+      if (existing.items.some((item) => 'str' in item && item.str.trim()))
         continue
-      }
       onStatus(
         message('pdfsOcrRecognizingPage', { page, total: source.numPages }),
       )
       signal.throwIfAborted()
       worker ??= await createOCRWorker(signal)
-      signal.throwIfAborted()
-      const { canvas, width, height } = await renderPDFPage(
-        originalPage,
-        3,
-        signal,
-      )
+      const { canvas, viewport } = await renderPDFPage(originalPage, 3, signal)
       try {
-        const encoded = await canvasBlob(canvas, 'image/png')
-        const { data } = await abortable(
-          worker.recognize(
-            encoded,
-            { pdfTextOnly: true },
-            { pdf: true, text: true },
-          ),
-          signal,
-        )
+        const lines = (await worker.recognize(canvas)).flat()
         signal.throwIfAborted()
-        if (!data.pdf || !data.text.trim()) {
-          const [copy] = await output.copyPages(original, [page - 1])
-          output.addPage(copy)
-          continue
-        }
-
-        const textLayer = await PDFDocument.load(new Uint8Array(data.pdf))
-        const [text] = await output.embedPdf(textLayer)
-        const image = await output.embedPng(await encoded.arrayBuffer())
-        const destination = output.addPage([width, height])
-        destination.drawImage(image, { x: 0, y: 0, width, height })
-        destination.drawPage(text, { x: 0, y: 0, width, height })
+        if (!lines.length) continue
+        font ??= await embedPDFFont(output, signal)
+        await addTextLayer(output.getPage(page - 1), viewport, font, lines)
         recognized++
       } finally {
         canvas.width = 0
@@ -148,6 +182,7 @@ export async function makeSearchablePDF(
     signal.throwIfAborted()
     return { blob: recognized ? await savePDF(output) : file, recognized }
   } finally {
-    await Promise.all([source.loadingTask.destroy(), worker?.terminate()])
+    worker?.terminate()
+    await source.loadingTask.destroy()
   }
 }
