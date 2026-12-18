@@ -42,6 +42,9 @@ for replay if an error occurs.
 
 The client filters each report before sending it. Errors include a category,
 known tool route, release, and locations in the app's JavaScript bundles.
+Errors, page traces, and replay metadata include page query parameters.
+Sentry filters values for sensitive keys such as `token` and `password`.
+Page URLs omit fragments, and route names omit query strings.
 Console logs retain severity and a subsystem label. Replays show layout and
 interactions with text and inputs masked and file previews and media blocked.
 Raw error messages, console arguments, filenames, file contents, metadata,
@@ -193,10 +196,10 @@ For an interactive deployment, sign in with `pnpm exec cf auth login` first.
 In CI, configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 `pnpm run deploy` runs `cf deploy`, which builds and deploys the project.
 
-To upload client source maps to Sentry, set `SENTRY_AUTH_TOKEN` in the build
-environment. Keep this secret out of `VITE_*` variables and client code. The
-browser uses only the public project DSN. Builds without a token skip uploads.
-Source maps are removed from the public assets in either case.
+Production builds publish client source maps alongside the JavaScript bundles
+for debugging in browser DevTools. To also upload them to Sentry, set
+`SENTRY_AUTH_TOKEN` in the build environment. Keep this secret out of `VITE_*`
+variables and client code. The browser uses only the public project DSN.
 
 ## License
 

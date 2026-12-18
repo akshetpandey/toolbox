@@ -1,5 +1,7 @@
 import type { makeFetchTransport } from '@sentry/browser'
-import { redactRecording, replayUrl, toolRoute } from './sentryReplay'
+import { redactRecording } from './sentryReplay'
+import { toolPage, toolRoute } from './sentryUrl'
+import { notFoundPath, siteUrl } from './seo'
 
 type Envelope = Parameters<ReturnType<typeof makeFetchTransport>['send']>[0]
 type Item = Envelope[1][number]
@@ -155,6 +157,10 @@ export function redactTelemetry(items: Envelope[1]): Envelope | null {
             attributes['sentry.segment.name']?.value
           const route =
             typeof segment === 'string' ? toolRoute(segment) : 'unknown'
+          const page =
+            is_segment && (op === 'pageload' || op === 'navigation')
+              ? toolPage(attributes['url.full']?.value, route)
+              : undefined
           const segmentId = attributes['sentry.segment.id']?.value
           const replay = attributes['sentry.replay_id']?.value
           return {
@@ -171,6 +177,10 @@ export function redactTelemetry(items: Envelope[1]): Envelope | null {
             attributes: {
               'sentry.op': { type: 'string' as const, value: operation },
               'sentry.segment.name': { type: 'string' as const, value: route },
+              ...(page?.query && {
+                'url.full': { type: 'string' as const, value: page.url },
+                'url.query': { type: 'string' as const, value: page.query },
+              }),
               ...(isSpanId(segmentId) && {
                 'sentry.segment.id': {
                   type: 'string' as const,
@@ -232,7 +242,9 @@ export function redactTelemetry(items: Envelope[1]): Envelope | null {
             replay_type,
             replay_start_timestamp,
             timestamp,
-            urls: urls.map(replayUrl),
+            urls: urls.map(
+              (url) => toolPage(url)?.url ?? siteUrl + notFoundPath,
+            ),
             segment_names: urls.map(toolRoute),
             error_ids: error_ids.filter(isId),
             trace_ids: trace_ids.filter(isId),

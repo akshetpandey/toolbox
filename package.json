@@ -47,6 +47,7 @@
     "@radix-ui/react-select": "^2.5.1",
     "@radix-ui/react-slot": "^1.5.4",
     "@sentry/browser": "^11.28.0",
+    "@sentry/core": "^11.28.0",
     "@tanstack/react-router": "^1.171.0",
     "@uswriting/exiftool": "^1.0.9",
     "class-variance-authority": "^0.7.1",

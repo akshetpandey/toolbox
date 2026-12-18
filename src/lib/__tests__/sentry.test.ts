@@ -24,6 +24,8 @@ afterEach(() => {
 })
 
 const secret = 'PRIVATE-person@example.com-passphrase.pdf'
+const query = 'mode=A%2BB&mode=C&t%6Fken=' + secret + '&from=demo#' + secret
+const filteredQuery = 'mode=A%2BB&mode=C&t%6Fken=[Filtered]&from=demo'
 const filename = siteUrl + '/assets/pdfs.edit-abc123_X.js'
 const debugId = '12345678-1234-1234-1234-123456789abc'
 
@@ -85,6 +87,25 @@ it('keeps a known tool and type without messages, causes, scope data or attachme
   expect(event.contexts?.trace?.trace_id).toMatch(/^[a-f0-9]{32}$/u)
 })
 
+it('retains page query parameters without changing route grouping or passing through request data', async () => {
+  expect(getClient()?.getDataCollectionOptions().urlQueryParams).toBe(true)
+  captureEvent({
+    tags: { source: 'window', path: '/pdfs/edit' },
+    exception: { values: [{ value: secret }] },
+    request: {
+      url: siteUrl + '/pt-br/pdfs/edit?' + query,
+      headers: { authorization: secret },
+      data: secret,
+    },
+  })
+  const event = await envelope()
+  expect(event.request).toEqual({
+    url: siteUrl + '/pdfs/edit?' + filteredQuery,
+  })
+  expect(event.tags?.route).toBe('/pdfs/edit')
+  expect(event.fingerprint).toEqual(['window', '/pdfs/edit', 'Error'])
+})
+
 it('retains only symbolication data for app bundles, even with forged stack frames and debug metadata', async () => {
   const url = filename + '?token=' + secret
   captureEvent({
@@ -136,6 +157,7 @@ it('retains only symbolication data for app bundles, even with forged stack fram
   })
   const event = await envelope()
   expect(event.tags).toMatchObject({ source: 'window', route: 'unknown' })
+  expect(event.request).toBeUndefined()
   expect(event.exception?.values).toEqual([
     {
       type: 'Error',
@@ -269,12 +291,23 @@ it('keeps trace timings and known tool routes without file URLs or descriptions'
         [
           {
             type: 'span',
-            item_count: 2,
+            item_count: 3,
             content_type: 'application/vnd.sentry.items.span.v2+json',
           },
           {
             items: [
               span,
+              {
+                ...span,
+                span_id: '2'.repeat(16),
+                attributes: {
+                  ...span.attributes,
+                  'url.full': {
+                    type: 'string',
+                    value: siteUrl + '/pt-br/pdfs/edit?' + query,
+                  },
+                },
+              },
               {
                 ...span,
                 span_id: '1'.repeat(16),
@@ -296,6 +329,13 @@ it('keeps trace timings and known tool routes without file URLs or descriptions'
         span_id: spanId,
         start_timestamp: 1,
         end_timestamp: 2,
+      },
+      {
+        name: '/pdfs/edit',
+        attributes: {
+          'url.full': { value: siteUrl + '/pdfs/edit?' + filteredQuery },
+          'url.query': { value: filteredQuery },
+        },
       },
       { name: 'browser', parent_span_id: spanId },
     ],
@@ -357,7 +397,7 @@ it('masks replay snapshots, mutations and input while retaining interactions', a
             replay_id: traceId,
             segment_id: 1,
             replay_type: 'buffer',
-            urls: [url, 'file:///' + secret],
+            urls: [siteUrl + '/images/resize?' + query, 'file:///' + secret],
             segment_names: [secret],
             error_ids: [secret],
             trace_ids: [traceId],
@@ -372,7 +412,8 @@ it('masks replay snapshots, mutations and input while retaining interactions', a
   const lines = sentLines()
   expect(lines.join('\n')).not.toMatch(/blob:|data:image|file:\/\//u)
   expect(JSON.parse(lines[2])).toMatchObject({
-    urls: [siteUrl + '/images/resize', siteUrl + '/404'],
+    urls: [siteUrl + '/images/resize?' + filteredQuery, siteUrl + '/404'],
+    segment_names: ['/images/resize', 'unknown'],
     trace_ids: [traceId],
     error_ids: [],
     sdk: { settings: { infer_ip: 'auto' } },

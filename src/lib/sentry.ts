@@ -4,6 +4,7 @@ import {
   captureException,
   consoleLoggingIntegration,
   createUrlRouteProvider,
+  httpContextIntegration,
   init,
   makeFetchTransport,
   replayIntegration,
@@ -19,7 +20,7 @@ import { splitLanguagePath } from '@/i18n/locales'
 import { siteUrl } from './seo'
 import { isToolboxPagePath } from './toolPaths'
 import { isId, isSpanId, redactTelemetry, releaseId } from './sentryTelemetry'
-import { toolRoute } from './sentryReplay'
+import { toolPage, toolRoute } from './sentryUrl'
 
 const dsn =
   'https://38d29462f035766236e6351eab93e25d@o4509596293726208.ingest.us.sentry.io/4509596298575872'
@@ -86,6 +87,7 @@ function redactEvent(event: Event) {
   const path = event.tags?.path
   const route =
     typeof path === 'string' && isToolboxPagePath(path) ? path : 'unknown'
+  const page = toolPage(event.request?.url, route)
   const type =
     exception.type && errorTypes.has(exception.type) ? exception.type : 'Error'
   const { frames, images } = appStack(event, exception.stacktrace?.frames ?? [])
@@ -104,6 +106,7 @@ function redactEvent(event: Event) {
       settings: { infer_ip: 'auto' },
     },
     tags: { source, route, ...(isId(replayId) && { replayId }) },
+    request: page ? { url: page.url } : undefined,
     contexts:
       isId(trace?.trace_id) && isSpanId(trace?.span_id)
         ? { trace: { trace_id: trace.trace_id, span_id: trace.span_id } }
@@ -167,6 +170,7 @@ export function initSentry() {
     defaultIntegrations: false,
     integrations: [
       browserSessionIntegration(),
+      httpContextIntegration(),
       browserTracingIntegration({
         traceFetch: false,
         traceXHR: false,
@@ -206,7 +210,7 @@ export function initSentry() {
       cookies: false,
       httpHeaders: false,
       httpBodies: [],
-      urlQueryParams: false,
+      urlQueryParams: true,
       genAI: { inputs: false, outputs: false },
       mcp: { inputs: false, outputs: false },
       databaseQueryData: false,

@@ -25,7 +25,7 @@ export default defineConfig(({ command, isPreview, mode }) => ({
     client: {
       build: {
         target: ['chrome135', 'safari26', 'firefox140'],
-        sourcemap: 'hidden',
+        sourcemap: true,
         modulePreload: { polyfill: false },
         rolldownOptions: {
           output: {
@@ -91,7 +91,7 @@ export default defineConfig(({ command, isPreview, mode }) => ({
         authToken: process.env.SENTRY_AUTH_TOKEN,
         org: 'happy-human',
         project: 'toolbox-react',
-        sourcemaps: { delete: true },
+        sourcemaps: { delete: false },
         telemetry: false,
       }).map((plugin) => ({
         ...plugin,

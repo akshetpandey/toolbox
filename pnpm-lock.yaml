@@ -74,6 +74,9 @@ importers:
       '@sentry/browser':
         specifier: ^11.28.0
         version: 11.28.0
+      '@sentry/core':
+        specifier: ^11.28.0
+        version: 11.28.0
       '@tanstack/react-router':
         specifier: ^1.171.0
         version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

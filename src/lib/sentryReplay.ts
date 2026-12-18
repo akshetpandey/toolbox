@@ -1,18 +1,9 @@
-import { siteUrl } from './seo'
-import { isToolboxPagePath } from './toolPaths'
-import { splitLanguagePath } from '@/i18n/locales'
+import { notFoundPath, siteUrl } from './seo'
+import { toolRoute } from './sentryUrl'
 
-export function toolRoute(url: string) {
-  const parsed = URL.parse(url, siteUrl)
-  if (parsed?.origin !== siteUrl || parsed.protocol !== 'https:')
-    return 'unknown'
-  const { path } = splitLanguagePath(parsed.pathname)
-  return isToolboxPagePath(path) ? path : 'unknown'
-}
-
-export function replayUrl(url: string) {
+function replayUrl(url: string) {
   const route = toolRoute(url)
-  return siteUrl + (route === 'unknown' ? '/404' : route)
+  return siteUrl + (route === 'unknown' ? notFoundPath : route)
 }
 
 // Only use CSS from the deployed app. A document preview or inline style can
