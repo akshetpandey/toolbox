@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "toolbox-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "vite",
+        "dev",
+        "--port",
+        "5050",
+        "--config",
+        ".claude/vite.poll.config.ts"
+      ],
+      "port": 5050
+    }
+  ]
+}
