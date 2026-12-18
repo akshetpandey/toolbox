@@ -2,7 +2,8 @@ import { message } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { createFileRoute } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { audioFormatChoices } from '@/components/audioFormatChoices'
+import { ChoiceCards } from '@/components/ui/choice-cards'
 import { Card, CardContent } from '@/components/ui/card'
 import { ResultCard } from '@/components/ResultCard'
 import {
@@ -40,26 +41,16 @@ function VideoExtractComponent() {
             {t('videosExtractAudioSettings')}
           </h2>
           <div className="space-y-2">
-            <Label htmlFor="audio-format">
-              {t('videosExtractAudioFormat')}
-            </Label>
-            <select
-              id="audio-format"
-              className="select-field w-full"
+            <ChoiceCards
+              legend={t('videosExtractAudioFormat')}
               value={audioFormat}
-              onChange={(event) => setAudioFormat(event.target.value)}
+              onChange={(format) => {
+                setAudioFormat(format)
+                action.clearResult()
+              }}
               disabled={action.busy}
-            >
-              <option value="mp3">
-                {t('videosExtractMP3WorksAlmostEverywhere')}
-              </option>
-              <option value="aac">
-                {t('videosExtractAACCompactHighQuality')}
-              </option>
-              <option value="wav">
-                {t('videosExtractWAVUncompressedLargerFile')}
-              </option>
-            </select>
+              options={audioFormatChoices(t, 'aac')}
+            />
             <p className="text-sm text-muted-foreground">
               {t('videosExtractSaveTheAudioTrackWithoutThe')}
             </p>

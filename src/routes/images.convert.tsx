@@ -8,7 +8,7 @@ import { useWorkspaceState } from '@/hooks/useWorkspaceState'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ChoiceCards } from '@/components/ui/choice-cards'
+import { ImageFormatChoices } from '@/components/ImageFormatChoices'
 import { Loader2 } from 'lucide-react'
 import { type ImageConvertOptions } from '@/lib/imagemagick'
 import { isHeifImage } from '@/lib/imageFiles'
@@ -107,29 +107,11 @@ function ConvertPage() {
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardContent className="p-4 sm:p-6 flex flex-col gap-5">
-          <ChoiceCards
+          <ImageFormatChoices
             legend={t('imagesConvertTargetFormat')}
-            name="format"
             value={targetFormat}
             disabled={isProcessing}
             onChange={changeFormat}
-            options={[
-              {
-                value: 'webp',
-                label: t('imagesConvertWebPRecommended'),
-                description: t('imagesConvertWebPDescription'),
-              },
-              {
-                value: 'png',
-                label: t('imagesConvertPNGLossless'),
-                description: t('imagesConvertPNGDescription'),
-              },
-              {
-                value: 'jpg',
-                label: t('imagesConvertJPGCompressed'),
-                description: t('imagesConvertJPGDescription'),
-              },
-            ]}
           />
           {sameFormat && (
             <p className="rounded-lg bg-warning-soft px-3.5 py-2.5 text-sm text-warning">

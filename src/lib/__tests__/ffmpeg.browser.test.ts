@@ -9,7 +9,7 @@ import { describe, test, expect, beforeAll, afterAll } from 'vitest'
 import { runMediaJob } from '../mediaJobs'
 import { loadFFmpeg } from '@/hooks/useInitFFmpeg'
 import { FFmpegProcessor, type VideoFile } from '../ffmpeg'
-import { convertAudio, joinAudio, joinVideos } from '../media'
+import { convertAudio, joinAudio, joinVideos, previewFrames } from '../media'
 
 // ─── FFmpeg Setup ───────────────────────────────────────────────────────────
 
@@ -31,6 +31,22 @@ describe('FFmpegProcessor with real WASM', () => {
     const file = new File([(await loadFixture(name)).slice()], name, { type })
     return { file, name, type, size: file.size, preview: '' }
   }
+
+  test('produces two decodable boundary images when native playback fails', async () => {
+    const { file } = await fixtureVideo('sample.mp4')
+    const frames = await previewFrames(
+      file,
+      0,
+      0.5,
+      new AbortController().signal,
+    )
+    expect(frames).toHaveLength(2)
+    for (const frame of frames) {
+      const image = await createImageBitmap(frame)
+      expect(image.width).toBeGreaterThan(0)
+      image.close()
+    }
+  })
 
   test('replaces WORKERFS input and reuses the worker after a layout remount', async () => {
     const processor = new FFmpegProcessor(ffmpeg)

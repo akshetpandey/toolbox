@@ -1,6 +1,8 @@
+import { ChoiceCards } from '@/components/ui/choice-cards'
+import { audioFormatChoices } from '@/components/audioFormatChoices'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
-import { useLocale } from '@/i18n/LocaleContext'
+import { ClipEditor, isValidRange } from '@/components/ClipEditor'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -20,8 +22,6 @@ import { ResultCard, useToolResult } from '@/components/ResultCard'
 import { ToolLayout } from '@/components/ToolLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { ResponsiveTabs } from '@/components/ui/responsive-tabs'
 import { useProcessing } from '@/contexts/ProcessingContext'
 import {
@@ -46,49 +46,6 @@ type Mode = 'audio-convert' | 'audio-trim' | 'audio-join' | 'video-join'
 interface SelectedFile {
   id: string
   file: File
-}
-
-function AudioPreview({ file }: { file: File }) {
-  const t = useTranslator()
-  const { language } = useLocale()
-  const [url, setURL] = useState<string>()
-  const [failed, setFailed] = useState(false)
-  const [duration, setDuration] = useState<number>()
-  useEffect(() => {
-    const objectURL = URL.createObjectURL(file)
-    setURL(objectURL)
-    return () => URL.revokeObjectURL(objectURL)
-  }, [file])
-  if (failed)
-    return (
-      <p className="text-sm text-muted-foreground">
-        {t('mediaToolPreviewIsUnavailableYouCanStill')}
-      </p>
-    )
-  return (
-    <div className="space-y-1">
-      <audio
-        className="w-full"
-        controls
-        preload="metadata"
-        src={url}
-        aria-label={t('mediaToolPreviewAudio')}
-        onError={() => setFailed(true)}
-        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
-      />
-      {duration && Number.isFinite(duration) ? (
-        <p className="text-sm text-muted-foreground">
-          {t('mediaToolOriginalLength', {
-            duration: duration.toLocaleString(language, {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-              useGrouping: false,
-            }),
-          })}
-        </p>
-      ) : null}
-    </div>
-  )
 }
 
 export function MediaTool({ mode }: { mode: Mode }) {
@@ -124,8 +81,8 @@ export function MediaTool({ mode }: { mode: Mode }) {
   const [settings, setSettings] = useWorkspaceState<{
     format: AudioFormat
     start: string
-    end: string
-  }>(`${key}.settings`, { format: 'mp3', start: '0', end: '' })
+    end?: string
+  }>(`${key}.settings`, { format: 'mp3', start: '0' })
   const { result, setResult, clearResult } = useToolResult(files, key)
   const [error, setError] = useState<MessageText>()
   const [cancelled, setCancelled] = useState(false)
@@ -141,14 +98,14 @@ export function MediaTool({ mode }: { mode: Mode }) {
     [files, setIsProcessing],
   )
 
-  const start = Number(settings.start)
-  const end = settings.end ? Number(settings.end) : undefined
-  const invalidRange =
-    trimming &&
-    (!settings.start ||
-      !Number.isFinite(start) ||
-      start < 0 ||
-      (end !== undefined && (!Number.isFinite(end) || end <= start)))
+  const [duration, setDuration] = useWorkspaceState('audio.trim.duration', 0)
+  const range = {
+    start: settings.start,
+    end: settings.end ?? (duration ? String(duration) : ''),
+  }
+  const invalidRange = trimming && !isValidRange(range, duration, true)
+  const start = Number(range.start)
+  const end = range.end ? Number(range.end) : undefined
 
   const updateFiles = (next: SelectedFile[]) => {
     setFiles(next)
@@ -161,6 +118,7 @@ export function MediaTool({ mode }: { mode: Mode }) {
         'result.audio.trim',
         'audio.convert.settings',
         'audio.trim.settings',
+        'audio.trim.duration',
       ])
     }
   }
@@ -404,76 +362,26 @@ export function MediaTool({ mode }: { mode: Mode }) {
                 : t('mediaToolJoinAtLeastTwoAudioFiles')}
             </p>
           )}
-          {trimming && (
-            <>
-              {files[0] && (
-                <AudioPreview key={files[0].id} file={files[0].file} />
-              )}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="audio-clip-start">
-                    {t('mediaToolStartSeconds')}
-                  </Label>
-                  <Input
-                    id="audio-clip-start"
-                    type="number"
-                    min="0"
-                    step="any"
-                    inputMode="decimal"
-                    value={settings.start}
-                    disabled={isProcessing}
-                    onChange={(event) =>
-                      updateSettings({ start: event.target.value })
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="audio-clip-end">
-                    {t('mediaToolEndSeconds')}
-                  </Label>
-                  <Input
-                    id="audio-clip-end"
-                    type="number"
-                    min="0"
-                    step="any"
-                    inputMode="decimal"
-                    placeholder={t('mediaToolEndOfFile')}
-                    value={settings.end}
-                    disabled={isProcessing}
-                    onChange={(event) =>
-                      updateSettings({ end: event.target.value })
-                    }
-                  />
-                </div>
-              </div>
-              {invalidRange && (
-                <p className="text-sm text-destructive" role="alert">
-                  {t('mediaToolEnterAStartAtOrAfter')}
-                </p>
-              )}
-            </>
+          {trimming && files[0] && (
+            <ClipEditor
+              key={files[0].id}
+              file={files[0].file}
+              duration={duration}
+              onDuration={setDuration}
+              range={range}
+              invalid={invalidRange}
+              disabled={isProcessing}
+              onChange={updateSettings}
+            />
           )}
           {!video && (
-            <div className="space-y-2">
-              <Label htmlFor="audio-output-format">
-                {t('mediaToolOutputFormat')}
-              </Label>
-              <select
-                id="audio-output-format"
-                className="select-field w-full"
-                value={settings.format}
-                disabled={isProcessing}
-                onChange={(event) =>
-                  updateSettings({ format: event.target.value as AudioFormat })
-                }
-              >
-                <option value="mp3">
-                  {t('mediaToolMP3WorksAlmostEverywhere')}
-                </option>
-                <option value="m4a">{t('mediaToolM4ACompactAACAudio')}</option>
-                <option value="wav">{t('mediaToolWAVUncompressed')}</option>
-              </select>
-            </div>
+            <ChoiceCards<AudioFormat>
+              legend={t('mediaToolOutputFormat')}
+              value={settings.format}
+              disabled={isProcessing}
+              onChange={(format) => updateSettings({ format })}
+              options={audioFormatChoices(t, 'm4a')}
+            />
           )}
           {isProcessing && operation.current && (
             <div className="space-y-3 rounded-lg border p-4">

@@ -1,3 +1,5 @@
+import { ImageFormatChoices } from '@/components/ImageFormatChoices'
+import { ChoiceCards } from '@/components/ui/choice-cards'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -165,37 +167,27 @@ function BatchImages() {
       <Card>
         <CardContent className="space-y-5 p-4 sm:p-6">
           <fieldset disabled={isProcessing} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="batch-action">
-                {t('imagesBatchApplyToEveryImage')}
-              </Label>
-              <select
-                id="batch-action"
-                className="select-field w-full"
-                value={options.mode}
-                onChange={(event) => update({ mode: event.target.value })}
-              >
-                <option value="convert">
-                  {t('imagesBatchConvertToAnotherFormat')}
-                </option>
-                <option value="resize">{t('imagesBatchResizeToFit')}</option>
-              </select>
-            </div>
+            <ChoiceCards
+              legend={t('imagesBatchApplyToEveryImage')}
+              columns={2}
+              value={options.mode}
+              onChange={(mode) => update({ mode })}
+              options={[
+                {
+                  value: 'convert',
+                  label: t('imagesBatchConvertToAnotherFormat'),
+                },
+                { value: 'resize', label: t('imagesBatchResizeToFit') },
+              ]}
+            />
             {options.mode === 'convert' ? (
               <div className="space-y-2">
-                <Label htmlFor="batch-format">
-                  {t('imagesBatchOutputFormat')}
-                </Label>
-                <select
-                  id="batch-format"
-                  className="select-field w-full"
+                <ImageFormatChoices
+                  legend={t('imagesBatchOutputFormat')}
                   value={options.format}
-                  onChange={(event) => update({ format: event.target.value })}
-                >
-                  <option value="jpg">JPG</option>
-                  <option value="png">PNG</option>
-                  <option value="webp">WebP</option>
-                </select>
+                  disabled={isProcessing}
+                  onChange={(format) => update({ format })}
+                />
                 <p className="text-sm text-muted-foreground">
                   {t('imagesBatchAnimatedImagesExportTheirFirstFrame')}
                 </p>

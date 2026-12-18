@@ -135,34 +135,36 @@ function VideoFileUpload({
                     </p>
                   </div>
                 </div>
-                <details open={showPreview}>
-                  <summary className="text-sm font-medium">
-                    {file.animation
-                      ? t('videosPreviewAnimation')
-                      : t('videosPreviewVideo')}
-                  </summary>
-                  {file.animation ? (
-                    <img
-                      src={file.preview}
-                      alt={t('videosSourceAnimationPreview')}
-                      className="mt-2 max-h-64 max-w-full rounded-lg object-contain"
-                    />
-                  ) : (
-                    <video
-                      aria-label={t('videosSourceVideoPreview')}
-                      src={file.preview}
-                      className="mt-2 max-h-64 w-full rounded-lg bg-muted"
-                      controls
-                      preload="metadata"
-                      onError={() => setFailedPreview(file.preview)}
-                    />
-                  )}
-                  {failedPreview === file.preview && (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {t('videosPreviewIsUnavailableForThisVideo')}
-                    </p>
-                  )}
-                </details>
+                {showPreview && (
+                  <details>
+                    <summary className="text-sm font-medium">
+                      {file.animation
+                        ? t('videosPreviewAnimation')
+                        : t('videosPreviewVideo')}
+                    </summary>
+                    {file.animation ? (
+                      <img
+                        src={file.preview}
+                        alt={t('videosSourceAnimationPreview')}
+                        className="mt-2 max-h-64 max-w-full rounded-lg object-contain"
+                      />
+                    ) : (
+                      <video
+                        aria-label={t('videosSourceVideoPreview')}
+                        src={file.preview}
+                        className="mt-2 max-h-64 w-full rounded-lg bg-muted"
+                        controls
+                        preload="metadata"
+                        onError={() => setFailedPreview(file.preview)}
+                      />
+                    )}
+                    {failedPreview === file.preview && (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {t('videosPreviewIsUnavailableForThisVideo')}
+                      </p>
+                    )}
+                  </details>
+                )}
               </div>
             ))}
           </div>
@@ -545,7 +547,7 @@ function SingleVideoWorkspace() {
               onFileSelect={handleFileSelect}
               onClear={clearSelectedFile}
               disabled={isPreparing || isProcessing}
-              showPreview={currentTab === 'trim'}
+              showPreview={currentTab !== 'trim'}
             />
             {isPreparing && (
               <div

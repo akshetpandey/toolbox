@@ -214,7 +214,7 @@ test('errors show a recoverable message and do not download a file', async () =>
   expect(screen.getByText('Encoder failed')).toBeTruthy()
 })
 
-test('short clips start valid and every quick selection stays within their duration', () => {
+test('short clips start with the full range and no quick selections', () => {
   context(3.25)
   render(<VideoTrim />)
   expect(screen.getByLabelText<HTMLInputElement>('Start (seconds)').value).toBe(
@@ -224,21 +224,13 @@ test('short clips start valid and every quick selection stays within their durat
     '3.25',
   )
   expect(screen.queryByRole('alert')).toBeNull()
-  for (const name of [
-    'First 30 s',
-    'First minute',
-    'Last 30 s',
-    'Entire video',
-  ]) {
-    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name }))
-    expect(screen.getByLabelText<HTMLInputElement>('End (seconds)').value).toBe(
-      '3.25',
-    )
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Create clip' })
-        .disabled,
-    ).toBe(false)
-  }
+  expect(screen.queryByText('Quick selections')).toBeNull()
+  expect(screen.getAllByRole('slider')).toHaveLength(2)
+  expect(screen.getByLabelText('Source video preview').tagName).toBe('VIDEO')
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Create clip' })
+      .disabled,
+  ).toBe(false)
 })
 
 test('switching to a shorter video resets a stale trim range before validation', () => {
@@ -314,7 +306,10 @@ test('changing format selects compatible codecs and retains a conversion result'
 test('audio extraction offers supported formats and a persistent result', async () => {
   const { processor } = context()
   render(<VideoExtract />)
-  expect(screen.queryByRole('option', { name: /FLAC/ })).toBeNull()
+  expect(screen.getAllByRole('radio')).toHaveLength(3)
+  expect(
+    screen.getByRole<HTMLInputElement>('radio', { name: 'MP3' }).checked,
+  ).toBe(true)
   fireEvent.click(
     screen.getByRole<HTMLButtonElement>('button', { name: 'Extract audio' }),
   )

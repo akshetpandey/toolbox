@@ -495,7 +495,9 @@ input[type='range'].dual-range {
   height: 100%;
 }
 input[type='range'].dual-range::-webkit-slider-runnable-track {
+  height: 100%;
   background: transparent;
+  box-shadow: none;
 }
 input[type='range'].dual-range::-moz-range-track,
 input[type='range'].dual-range::-moz-range-progress {
@@ -503,9 +505,27 @@ input[type='range'].dual-range::-moz-range-progress {
 }
 input[type='range'].dual-range::-webkit-slider-thumb {
   pointer-events: auto;
+  cursor: ew-resize;
+  box-sizing: border-box;
+  width: 22px;
+  height: 100%;
+  margin: 0;
+  border-radius: 6px;
+  background: linear-gradient(var(--primary-foreground) 0 0) center / 2px 16px
+    no-repeat var(--primary);
+  transform: none;
 }
 input[type='range'].dual-range::-moz-range-thumb {
   pointer-events: auto;
+  cursor: ew-resize;
+  box-sizing: border-box;
+  width: 22px;
+  height: 100%;
+  margin: 0;
+  border-radius: 6px;
+  background: linear-gradient(var(--primary-foreground) 0 0) center / 2px 16px
+    no-repeat var(--primary);
+  transform: none;
 }
 
 /* Hide scrollbars for horizontal scrolling */

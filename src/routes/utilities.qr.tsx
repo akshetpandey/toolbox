@@ -27,6 +27,8 @@ const defaults: QRSettings = {
   security: 'WPA',
   hidden: false,
   format: 'png',
+  errorCorrectionLevel: 'M',
+  showCaption: false,
 }
 
 function QRCodePage() {
@@ -57,6 +59,7 @@ function QRCodePage() {
       setPreview(null)
       return
     }
+    setPreview(null)
     let url = ''
     let cancelled = false
     const timer = window.setTimeout(() => {
@@ -123,7 +126,10 @@ function QRCodePage() {
                 className="select-field w-full"
                 value={settings.type}
                 onChange={(event) =>
-                  change({ type: event.target.value as QRSettings['type'] })
+                  change({
+                    type: event.target.value as QRSettings['type'],
+                    showCaption: false,
+                  })
                 }
               >
                 <option value="url">{t('utilitiesQrWebsiteAddress')}</option>
@@ -156,6 +162,7 @@ function QRCodePage() {
                     onChange={(event) =>
                       change({
                         security: event.target.value as QRSettings['security'],
+                        showCaption: false,
                       })
                     }
                   >
@@ -233,12 +240,55 @@ function QRCodePage() {
                   change({ format: event.target.value as QRSettings['format'] })
                 }
               >
-                <option value="png">{t('utilitiesQrPNG10241024')}</option>
+                <option value="png">
+                  {settings.showCaption ? 'PNG' : t('utilitiesQrPNG10241024')}
+                </option>
                 <option value="svg">
                   {t('utilitiesQrSVGScalableForPrinting')}
                 </option>
               </select>
             </div>
+            <details className="space-y-3">
+              <summary className="text-sm font-medium">
+                {t('videosConvertAdvancedSettings')}
+              </summary>
+              <div className="space-y-2">
+                <Label htmlFor="qr-correction">{t('qrCorrection')}</Label>
+                <select
+                  id="qr-correction"
+                  className="select-field w-full"
+                  value={settings.errorCorrectionLevel}
+                  onChange={(event) =>
+                    change({
+                      errorCorrectionLevel: event.target
+                        .value as QRSettings['errorCorrectionLevel'],
+                    })
+                  }
+                >
+                  <option value="L">L (7%)</option>
+                  <option value="M">M (15%)</option>
+                  <option value="Q">Q (25%)</option>
+                  <option value="H">H (30%)</option>
+                </select>
+                <p className="text-sm text-muted-foreground">
+                  {t('qrCorrectionHelp')}
+                </p>
+              </div>
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={settings.showCaption}
+                  onChange={(e) => change({ showCaption: e.target.checked })}
+                />
+                {t(
+                  settings.type !== 'wifi'
+                    ? 'qrCaption'
+                    : settings.security === 'nopass'
+                      ? 'qrSsidCaption'
+                      : 'qrWifiCaption',
+                )}
+              </label>
+            </details>
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {renderMessage(t, error)}
@@ -257,7 +307,7 @@ function QRCodePage() {
               <img
                 src={preview.url}
                 alt={t('utilitiesQrGeneratedQRCode')}
-                className="aspect-square w-full max-w-72 rounded-md bg-white shadow-card"
+                className="h-auto w-full max-w-72 rounded-md bg-white shadow-card"
               />
             ) : (
               <div className="flex aspect-square w-full max-w-72 items-center justify-center rounded-md border-2 border-dashed border-border p-6">

@@ -16,6 +16,25 @@ const upload = (page, ...files) =>
 const visible = (page, text) =>
   page.getByText(text, { exact: true }).first().waitFor()
 
+async function previewSelection(page, selector) {
+  await fill(page, 'Start (seconds)', '1')
+  await fill(page, 'End (seconds)', '1.4')
+  const player = page.locator(selector)
+  await player.evaluate(async (media) => {
+    media.muted = true
+    media.currentTime = 0
+    await media.play()
+  })
+  await page.waitForFunction(
+    (tag) => {
+      const media = document.querySelector(tag)
+      return media.paused && Math.abs(media.currentTime - 1.4) < 0.05
+    },
+    selector,
+    { timeout: 6000 },
+  )
+}
+
 async function download(page, action) {
   const alert = page.getByRole('alert').first()
   const [file] = await Promise.all([
@@ -279,7 +298,7 @@ export const workflows = {
   },
   '/images/batch': async (page, f) => {
     await upload(page, f.photo, f.heic, f.secondImage)
-    await select(page, 'Output format', 'webp')
+    await page.getByRole('radio', { name: /WebP/ }).check()
     const { bytes } = await run(page, 'Process images & download ZIP')
     const files = unzipSync(bytes)
     assert.equal(Object.keys(files).length, 3)
@@ -398,6 +417,10 @@ export const workflows = {
   },
   '/videos/trim': async (page, f) => {
     await upload(page, f.video)
+    await page.getByLabel('Source video preview').waitFor()
+    await page.getByRole('slider', { name: 'Clip end' }).waitFor()
+    assert.equal(await page.getByRole('slider').count(), 2)
+    await previewSelection(page, 'video')
     await fill(page, 'Start (seconds)', '2.25')
     await fill(page, 'End (seconds)', '5.75')
     const { bytes } = await run(page, 'Create clip')
@@ -412,6 +435,7 @@ export const workflows = {
   },
   '/videos/extract': async (page, f) => {
     await upload(page, f.video)
+    await page.getByRole('radio', { name: 'MP3' }).check()
     const { bytes } = await run(page, 'Extract audio')
     between(await audioDuration(page, bytes), 8.9, 9.2)
   },
@@ -423,12 +447,18 @@ export const workflows = {
   },
   '/audio/convert': async (page, f) => {
     await upload(page, f.audio)
+    await page.getByRole('radio', { name: 'MP3' }).check()
     const { name, bytes } = await run(page, 'Convert audio')
     assert.equal(name, 'soundtrack.mp3')
     between(await audioDuration(page, bytes), 8.9, 9.2)
   },
   '/audio/trim': async (page, f) => {
     await upload(page, f.audio)
+    await page.getByRole('img', { name: 'Audio waveform' }).waitFor()
+    await page.getByLabel('Preview audio').waitFor()
+    assert.equal(await page.getByRole('slider').count(), 2)
+    between(Number(await field(page, 'End (seconds)').inputValue()), 8.9, 9.2)
+    await previewSelection(page, 'audio')
     await fill(page, 'Start (seconds)', '1.2')
     await fill(page, 'End (seconds)', '5.1')
     const { bytes } = await run(page, 'Create audio clip')
@@ -436,7 +466,7 @@ export const workflows = {
   },
   '/audio/join': async (page, f) => {
     await upload(page, f.intro, f.audio)
-    await select(page, 'Output format', 'wav')
+    await page.getByRole('radio', { name: 'WAV' }).check()
     const { bytes } = await run(page, 'Join audio')
     between(await audioDuration(page, bytes), 13.8, 14.3)
   },
