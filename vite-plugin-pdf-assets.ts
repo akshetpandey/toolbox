@@ -27,6 +27,7 @@ export function pdfAssetsPlugin(): Plugin {
 
   return {
     name: 'toolbox-pdf-engines',
+    applyToEnvironment: (env) => env.name === 'client',
     config(_config, { command }) {
       if (command !== 'build') return
 

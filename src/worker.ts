@@ -1,11 +1,11 @@
 /**
- * Cloudflare Worker that serves static assets from dist/.
+ * Cloudflare Worker that serves the Vite client build.
  *
  * Redirect mixed-case app paths to their canonical URLs.
  * Cache Vite's fingerprinted assets for one year.
  *
  * WASM files are pre-compressed with gzip during the build step
- * (scripts/compress-wasm.mjs). This worker intercepts those requests
+ * (vite-plugin-wasm-assets.ts). This worker intercepts those requests
  * and sets the correct Content-Encoding so browsers decompress them
  * transparently. All other requests are passed through unchanged.
  */

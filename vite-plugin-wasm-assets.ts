@@ -1,4 +1,5 @@
 import { open } from 'node:fs/promises'
+import { gzipSync } from 'node:zlib'
 import { resolve, sep } from 'node:path'
 import type { Plugin } from 'vite'
 
@@ -17,10 +18,21 @@ async function isGzipped(filePath: string): Promise<boolean> {
   }
 }
 
-/** Match the Worker's gzip handling without running it during Vite preview. */
-export function wasmPreviewPlugin(): Plugin {
+/** Compress client WASM before Cloudflare packages the assets, including PDF sidecars. */
+export function wasmAssetsPlugin(): Plugin {
   return {
-    name: 'wasm-preview-headers',
+    name: 'wasm-assets',
+    applyToEnvironment: (env) => env.name === 'client',
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        for (const file of Object.values(bundle)) {
+          if (file.type === 'asset' && file.fileName.endsWith('.wasm')) {
+            file.source = gzipSync(file.source, { level: 9 })
+          }
+        }
+      },
+    },
     configurePreviewServer(server) {
       const outDir = resolve(server.config.root, server.config.build.outDir)
       server.middlewares.use((req, res, next) => {
@@ -40,7 +52,7 @@ export function wasmPreviewPlugin(): Plugin {
         if (!filePath.startsWith(outDir + sep)) return next()
 
         // Run before Vite's compression/static middleware to avoid recompressing
-        // files that scripts/compress-wasm.mjs already gzipped in place.
+        // files that the build already gzipped.
         void isGzipped(filePath).then((gzipped) => {
           if (gzipped) {
             res.setHeader('Content-Encoding', 'gzip')

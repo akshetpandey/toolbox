@@ -13,7 +13,7 @@ This is an open-source SPA web application that provides browser-based file proc
 
 ```bash
 pnpm dev            # Start development server on port 5050
-pnpm build          # Build for production
+pnpm build          # Build the Worker and client with cf build
 pnpm serve          # Preview production build with Vite on port 4173
 ```
 
@@ -46,8 +46,8 @@ matching browsers with `pnpm exec playwright install chromium webkit`.
 ### Deployment
 
 ```bash
-pnpm preview        # Preview with Wrangler for Cloudflare Workers on port 8787
-pnpm deploy         # Build and deploy to Cloudflare Workers
+pnpm preview        # Preview the built Worker with the Cloudflare Vite plugin on port 8787
+pnpm run deploy     # Build and deploy with the Cloudflare CLI (cf)
 ```
 
 ### UI Components
@@ -115,7 +115,7 @@ src/
 
 - `useInitFFmpeg` hook - loads local FFmpeg assets with a progress callback; Vite emits the multi-threaded core files with hashed URLs
 - `vite-plugin-pandoc-wasm.ts` keeps Pandoc's WASM import as an asset URL for its browser WASI shim under Vite 8.3+
-- `vite-plugin-wasm-preview.ts` supplies gzip headers for precompressed WASM assets in Vite preview
+- `vite-plugin-wasm-assets.ts` compresses client WASM at build time and supplies gzip headers in the static Vite preview
 - `imagemagick.ts` - initializes ImageMagick on the first operation that needs it
 - `metadata.ts`, `pandoc.ts`, `typst.ts` - inline lazy loading with cached instances
 
@@ -181,6 +181,7 @@ Routes follow TanStack Router file-based conventions:
 
 ### Build Configuration
 
+- `cloudflare.config.ts` defines the Worker and its ASSETS binding. `pnpm build` creates Cloudflare Build Output in `.cloudflare/output/v1/`. Validate it locally with `pnpm exec cf deploy --prebuilt --mode production --dry-run`
 - Vite minifies bundles and splits route components and dynamically imported engines
 - `vite-plugin-tool-prefetch.ts` records engine assets by tool; `useToolPrefetch` hints them after paint using browser-managed prefetch, and skips hints when data saving is enabled
 - Keep tool imports lazy and update the engine manifest when adding a tool or changing its dependencies

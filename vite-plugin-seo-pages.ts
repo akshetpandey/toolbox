@@ -93,6 +93,7 @@ export function seoPagesPlugin(): Plugin {
   let root: string
   return {
     name: 'seo-pages',
+    applyToEnvironment: (env) => env.name === 'client',
     transformIndexHtml(html, context) {
       if (context.server)
         return html.replace('<!-- toolbox-noscript -->', () =>

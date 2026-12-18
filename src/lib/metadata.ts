@@ -1,6 +1,5 @@
 import { MessageError } from '@/i18n/MessageError'
 import { workspaceEnglish as english } from '@/i18n/workspaceMessages'
-import libmagicWasmUrl from '@/assets/libmagic-wrapper.wasm?url'
 import zeroperlWasmUrl from '@/assets/zeroperl.wasm?url'
 import type { parseMetadata, writeMetadata } from '@uswriting/exiftool'
 import type { WASMagic } from 'wasmagic'
@@ -10,7 +9,6 @@ import type { sha256 } from 'hash-wasm'
 
 let _parseMetadata: typeof parseMetadata | null = null
 let _writeMetadata: typeof writeMetadata | null = null
-let _WASMagic: typeof WASMagic | null = null
 let _md5: typeof md5 | null = null
 let _sha1: typeof sha1 | null = null
 let _sha256: typeof sha256 | null = null
@@ -55,17 +53,6 @@ async function loadExifTool(): Promise<{
   return { parseMetadata: _parseMetadata, writeMetadata: _writeMetadata }
 }
 
-// Lazy load WASMagic
-async function loadWASMagic(): Promise<typeof WASMagic> {
-  if (!_WASMagic) {
-    console.log('📋 Metadata: Loading wasmagic library...')
-    const wasmagicModule = await import('wasmagic')
-    _WASMagic = wasmagicModule.WASMagic
-    console.log('📋 Metadata: wasmagic library loaded successfully')
-  }
-  return _WASMagic
-}
-
 // Lazy load hash-wasm
 async function loadHashWasm(): Promise<{
   md5: typeof md5
@@ -102,30 +89,22 @@ export interface FileHashes {
   sha256: string
 }
 
-// Initialize wasmagic instance (promise singleton to prevent duplicate WASM init)
-let _magicInstance: WASMagic | null = null
-let _magicInitPromise: Promise<WASMagic> | null = null
+// Keep the WASM URL with its matching engine and out of shared metadata code.
+let magicInstance: Promise<WASMagic> | undefined
 
-const initMagic = async (): Promise<WASMagic> => {
-  if (_magicInstance) return _magicInstance
-
-  _magicInitPromise ??= (async () => {
-    console.log('📋 Metadata: Initializing WASMagic instance')
-    try {
-      const WASMagicClass = await loadWASMagic()
-      _magicInstance = await WASMagicClass.create({
-        locateFile: () => libmagicWasmUrl,
-      })
-      console.log('📋 Metadata: WASMagic instance created successfully')
-      return _magicInstance
-    } catch (error) {
-      _magicInitPromise = null
-      console.error('📋 Metadata: Failed to initialize WASMagic:', error)
+function initMagic() {
+  magicInstance ??= Promise.all([
+    import('wasmagic'),
+    import('wasmagic/dist/libmagic-wrapper.wasm?url'),
+  ])
+    .then(([{ WASMagic }, wasm]) =>
+      WASMagic.create({ locateFile: () => wasm.default }),
+    )
+    .catch((error: unknown) => {
+      magicInstance = undefined
       throw error
-    }
-  })()
-
-  return _magicInitPromise
+    })
+  return magicInstance
 }
 
 // Extract EXIF metadata from a file

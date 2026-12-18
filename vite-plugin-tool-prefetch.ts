@@ -110,6 +110,7 @@ const toolEngines = {
 export function toolPrefetchPlugin(startupChunk: string): Plugin {
   return {
     name: 'toolbox-engine-prefetch',
+    applyToEnvironment: (env) => env.name === 'client',
     apply: 'build',
     generateBundle: {
       order: 'post',

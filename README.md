@@ -33,7 +33,7 @@ want to keep.
 
 ## Getting started
 
-Use pnpm and Node.js 22.22.2+, 24.15.0+, or 26+ within the supported ranges in
+Use pnpm and Node.js 22.23.0+, 24.22.0+, or 26.12.0+ within the supported ranges in
 [package.json](./package.json).
 
 ```bash
@@ -55,7 +55,7 @@ server and deployed app supply the required COOP and COEP headers.
 | Command             | Purpose                                                              |
 | ------------------- | -------------------------------------------------------------------- |
 | `pnpm dev`          | Start the development server on port 5050                            |
-| `pnpm build`        | Build production assets in `dist/` and compress WASM files           |
+| `pnpm build`        | Build the Worker and compressed browser assets with `cf build`       |
 | `pnpm serve`        | Preview the production build with Vite on port 4173                  |
 | `pnpm preview`      | Preview the production build with the Cloudflare Worker on port 8787 |
 | `pnpm lint`         | Run Oxlint, including type-aware rules                               |
@@ -147,19 +147,23 @@ The build prerenders each tool landing page, then the browser hydrates the
 interface for navigation and file processing. New pages must support rendering
 in Node; use browser APIs in effects or event handlers.
 
-Vite's preview server supplies decoding headers for compressed WASM assets.
-Use `pnpm preview` after building to check the Cloudflare Worker's redirects,
-HTTP status codes, and initial HTML responses.
+The [Cloudflare CLI](https://developers.cloudflare.com/cf/) and Vite plugin
+build the Worker and static assets together in `.cloudflare/output/v1/`.
+[cloudflare.config.ts](./cloudflare.config.ts) configures the Worker and its
+`ASSETS` binding. File processing stays in the browser.
 
-Deployment uses Cloudflare Workers with static assets, configured in
-`wrangler.jsonc`. With Cloudflare credentials configured, build and deploy with:
+`pnpm serve` previews the static assets with Vite. After building, run
+`pnpm preview` to check redirects, cache headers, compressed WASM and 404s
+through the Worker on port 8787. To validate the production build without
+publishing it, run
 
 ```bash
-pnpm deploy
+pnpm exec cf deploy --prebuilt --mode production --dry-run
 ```
 
-The Worker serves the site and compressed WASM assets; file processing runs in
-the browser.
+For an interactive deployment, sign in with `pnpm exec cf auth login` first.
+In CI, configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+`pnpm run deploy` runs `cf deploy`, which builds and deploys the project.
 
 ## License
 
