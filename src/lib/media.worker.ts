@@ -11,6 +11,8 @@ import {
   WAVE,
   WEBM,
   AdtsOutputFormat,
+  AudioSampleSink,
+  CanvasSink,
   BlobSource,
   BufferTarget,
   Conversion,
@@ -219,6 +221,62 @@ async function audioOptions(
   }
 }
 
+// Reduce one decoded packet at a time. Never hold the full recording in PCM.
+async function waveform(input: Input) {
+  const track = await input.getPrimaryAudioTrack()
+  if (!track) return null
+  const duration = await track.computeDuration()
+  if (!Number.isFinite(duration) || duration <= 0) return null
+  const peaks = new Float32Array(480)
+  let plane = new Float32Array(0)
+  let decoded = false
+  for await (const sample of new AudioSampleSink(track).samples()) {
+    try {
+      if (plane.length < sample.numberOfFrames)
+        plane = new Float32Array(sample.numberOfFrames)
+      const scale = peaks.length / duration
+      for (
+        let planeIndex = 0;
+        planeIndex < sample.numberOfChannels;
+        planeIndex++
+      ) {
+        sample.copyTo(plane, { format: 'f32-planar', planeIndex })
+        for (let i = 0; i < sample.numberOfFrames; i++) {
+          const bin = Math.floor(
+            (sample.timestamp + i / sample.sampleRate) * scale,
+          )
+          if (bin >= 0 && bin < peaks.length)
+            peaks[bin] = Math.max(peaks[bin], Math.abs(plane[i]))
+        }
+      }
+      decoded = true
+    } finally {
+      sample.close()
+    }
+  }
+  return decoded ? { peaks, duration } : null
+}
+
+async function boundaryFrames(
+  track: InputVideoTrack,
+  start: number,
+  end: number,
+) {
+  const first = await track.getFirstTimestamp()
+  const sink = new CanvasSink(track, {
+    width: 384,
+    height: 216,
+    fit: 'contain',
+  })
+  const frames: Blob[] = []
+  for (const time of [start, Math.max(start, end - 0.001)]) {
+    const frame = await sink.getCanvas(Math.max(first, time))
+    if (!frame || !(frame.canvas instanceof OffscreenCanvas)) return null
+    frames.push(await frame.canvas.convertToBlob({ type: 'image/jpeg' }))
+  }
+  return frames
+}
+
 async function processJob(job: MediaJob) {
   if (job.kind === 'joinVideo' || job.kind === 'joinAudio') {
     const audio = job.kind === 'joinAudio' ? audioFormats[job.format] : null
@@ -235,6 +293,7 @@ async function processJob(job: MediaJob) {
   const input = openFile(file)
   try {
     if (job.kind === 'probe') return await readVideoMetadata(input, file)
+    if (job.kind === 'waveform') return await waveform(input)
     if (job.kind === 'audio') {
       const audio = await input.getPrimaryAudioTrack()
       if (!audio) return null
@@ -265,6 +324,8 @@ async function processJob(job: MediaJob) {
     const video = await input.getPrimaryVideoTrack()
     if (!video) return null
     switch (job.kind) {
+      case 'frames':
+        return await boundaryFrames(video, job.start, job.end)
       case 'size':
       case 'compress':
         return await compress(input, video, job)

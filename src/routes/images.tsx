@@ -50,7 +50,6 @@ import {
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 
 function invalidateImageWork() {
   invalidateWorkspaceState(['images.', 'result.images.'], {
@@ -338,7 +337,9 @@ function ImageToolsLayout() {
     clearSelectedFile,
   }
 
-  const largePreview = !['crop', 'redact'].includes(activeTab.value)
+  const largePreview = !['crop', 'redact', 'background'].includes(
+    activeTab.value,
+  )
   const imageFileUpload = isBatch ? (
     <FileUpload
       selectedFiles={batchFiles.map(({ name, size }) => ({ name, size }))}
@@ -422,60 +423,34 @@ function ImageToolsLayout() {
       disabled={isProcessing || isPreparing}
       acceptedTypes={acceptedImageTypes}
       title={t('imagesDropAnImageHere')}
-      description={t('imagesChooseAnImageFromThisDevice')}
       supportedFormats={supportedImageFormats}
       selectedFileIcon={FileImage}
       unsavedEditsKey="images."
     >
-      {/* Phones and tablets keep a compact row. On desktop, tools without
-          their own canvas show a larger preview to confirm the right image. */}
-      {selectedFiles.map((file) => (
-        <div
-          key={file.name}
-          className={cn(
-            'flex min-w-0 items-center gap-3',
-            largePreview && 'xl:flex-col xl:items-stretch',
-          )}
-        >
-          <div
-            className={cn(
-              'flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted ring-1 ring-border ring-inset sm:size-20',
-              largePreview && 'xl:h-auto xl:min-h-32 xl:w-full xl:p-3',
-            )}
-          >
-            <img
-              src={file.preview}
-              alt={file.name}
-              className={cn(
-                'size-full object-contain',
-                largePreview &&
-                  'xl:size-auto xl:max-h-64 xl:max-w-full xl:rounded-sm xl:shadow-sm xl:checkerboard',
-              )}
-            />
-          </div>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="text-sm font-medium break-all text-foreground">
-              {file.name}
-            </p>
-            <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-              <span>{formatFileSize(file.size, t)}</span>
+      {largePreview
+        ? selectedFiles.map((file) => (
+            <figure
+              key={file.name}
+              className="flex flex-col items-center gap-3"
+            >
+              <img
+                src={file.preview}
+                alt={file.name}
+                className="checkerboard max-h-[44dvh] max-w-full rounded-sm object-contain shadow-raised"
+              />
               {file.dimensions && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    {t('mediaDimensions', {
-                      dimensions: imageDimensions(
-                        file.dimensions.width,
-                        file.dimensions.height,
-                      ),
-                    })}
-                  </span>
-                </>
+                <figcaption className="text-xs tabular-nums text-muted-foreground">
+                  {t('mediaDimensions', {
+                    dimensions: imageDimensions(
+                      file.dimensions.width,
+                      file.dimensions.height,
+                    ),
+                  })}
+                </figcaption>
               )}
-            </p>
-          </div>
-        </div>
-      ))}
+            </figure>
+          ))
+        : undefined}
     </FileUpload>
   )
 
@@ -492,6 +467,8 @@ function ImageToolsLayout() {
   return (
     <ImageToolsContext.Provider value={contextValue}>
       <ToolLayout
+        splitPreview={largePreview && !isBatch && !!selected}
+        preparing={!isBatch && isPreparing}
         title={activeTab.title}
         icon={ImageIcon}
         iconColor="text-blue-500"

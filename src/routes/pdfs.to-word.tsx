@@ -20,9 +20,6 @@ function PDFToWord() {
       run={(signal, onProgress) => convertPDFToWord(file!, signal, onProgress)}
     >
       <div className="space-y-2">
-        <h2 className="text-lg font-semibold">
-          {t('pdfsToWordExportEditableText')}
-        </h2>
         <p className="text-sm text-muted-foreground">
           {t('pdfsToWordTheWordDocumentContainsSelectableText')}
         </p>

@@ -75,6 +75,7 @@ async function normalizeWorkbook(file: File): Promise<Blob> {
  */
 export async function convertOfficeToPDF(
   file: File,
+  paper: 'a4' | 'us-letter' = 'us-letter',
 ): Promise<ConversionResult> {
   try {
     const inputFormat = getOfficePdfInputFormat(file.name)
@@ -96,6 +97,7 @@ export async function convertOfficeToPDF(
         from: inputFormat,
         to: 'typst',
         standalone: true,
+        variables: { papersize: paper },
         'input-files': [file.name],
         'extract-media': 'media.zip',
       },

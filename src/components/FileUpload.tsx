@@ -1,3 +1,5 @@
+import { WorkspaceSlots } from './WorkspaceSlots'
+import { useContext } from 'react'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -21,7 +23,7 @@ interface FileUploadProps {
   onClearFiles: () => void
   acceptedTypes: string
   title: string
-  description: string
+  description?: string
   supportedFormats: string[]
   emptyStateIcon?: LucideIcon
   selectedFileIcon?: LucideIcon
@@ -59,6 +61,7 @@ export function FileUpload({
   unsavedEditsKey,
 }: FileUploadProps) {
   const t = useTranslator()
+  const header = useContext(WorkspaceSlots)?.source
   const hydrated = useHydrated()
   const disabled = !hydrated || disabledByTool
   const input = useRef<HTMLInputElement>(null)
@@ -118,11 +121,75 @@ export function FileUpload({
     }
   }, [dropAnywhere, hydrated])
 
+  const summary = selected && (
+    <div className="flex min-w-0 flex-1 items-center gap-1">
+      <SelectedIcon
+        aria-hidden="true"
+        className="me-1 hidden size-[18px] shrink-0 text-muted-foreground sm:block"
+      />
+      <div className="min-w-0 flex-1 sm:flex-initial">
+        {multiple ? (
+          <span className="block truncate text-sm font-medium">
+            {t('fileUploadSelectedFilesText', { count: selectedFiles.length })}
+          </span>
+        ) : (
+          <>
+            <span
+              className="block truncate text-sm font-medium"
+              title={selectedFiles[0].name}
+            >
+              {selectedFiles[0].name}
+            </span>
+            {selectedFiles[0].size !== undefined && (
+              <span className="block text-xs text-muted-foreground">
+                {formatFileSize(selectedFiles[0].size, t)}
+              </span>
+            )}
+          </>
+        )}
+      </div>
+      <div className="flex shrink-0">
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={disabled}
+          onClick={choose}
+          title={selectedActionLabel ?? t('fileUploadChangeFile')}
+          className="px-2"
+        >
+          {multiple ? (
+            <Upload aria-hidden="true" />
+          ) : (
+            <RefreshCw aria-hidden="true" />
+          )}
+          <span className="sr-only sm:not-sr-only">
+            {selectedActionLabel ?? t('fileUploadChangeFile')}
+          </span>
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={disabled}
+          onClick={() => {
+            if (confirmDiscard()) onClearFiles()
+          }}
+          size="icon"
+          title={t('fileUploadClear')}
+          className="text-muted-foreground hover:text-destructive"
+        >
+          <X aria-hidden="true" />
+          <span className="sr-only">{t('fileUploadClear')}</span>
+        </Button>
+      </div>
+    </div>
+  )
   return (
     <section
       aria-label={
         selected ? t('fileUploadSelectedFiles') : t('fileUploadChooseFiles')
       }
+      data-in-header={selected && header ? true : undefined}
+      data-has-preview={(selected && Boolean(children)) || undefined}
       data-dragging={dragging || undefined}
       className={cn(
         'file-upload @container relative min-w-0 rounded-xl border bg-card shadow-card transition-[border-color,box-shadow]',
@@ -145,75 +212,10 @@ export function FileUpload({
       }}
     >
       {selected ? (
-        <div className="file-summary min-w-0 p-3 sm:p-4 @2xl:flex @2xl:items-center @2xl:gap-4">
-          <div className="min-w-0 @2xl:flex-1">
-            {selectedFiles.length > 1 && (
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-2 text-sm font-medium">
-                  <SelectedIcon
-                    aria-hidden="true"
-                    className="size-4 text-muted-foreground"
-                  />
-                  {t('fileUploadSelectedFilesText', {
-                    count: selectedFiles.length,
-                  })}
-                </p>
-              </div>
-            )}
-            {children ?? (
-              <ul className="space-y-2">
-                {selectedFiles.map((file, index) => (
-                  <li
-                    key={`${file.name}-${index}`}
-                    className="flex min-w-0 items-center gap-3"
-                  >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <SelectedIcon aria-hidden="true" className="size-5" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium break-all">
-                        {file.name}
-                      </span>
-                      {file.size !== undefined && (
-                        <span className="block text-sm text-muted-foreground">
-                          {formatFileSize(file.size, t)}
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3 @2xl:mt-0 @2xl:shrink-0 @2xl:border-t-0 @2xl:pt-0">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={disabled}
-              onClick={choose}
-              className="flex-1 @2xl:flex-none"
-            >
-              {multiple ? (
-                <Upload aria-hidden="true" />
-              ) : (
-                <RefreshCw aria-hidden="true" />
-              )}
-              {selectedActionLabel ?? t('fileUploadChangeFile')}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={disabled}
-              onClick={() => {
-                if (confirmDiscard()) onClearFiles()
-              }}
-              className="text-muted-foreground hover:text-destructive"
-            >
-              <X aria-hidden="true" />
-              {t('fileUploadClear')}
-            </Button>
-          </div>
-        </div>
+        <>
+          {header ? createPortal(summary, header) : summary}
+          {children && <div className="file-summary min-w-0">{children}</div>}
+        </>
       ) : (
         <div
           className={cn(
@@ -234,9 +236,11 @@ export function FileUpload({
             <EmptyIcon aria-hidden="true" className="size-6" />
           </div>
           <h2 className="text-base font-semibold">{title}</h2>
-          <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
-            {description}
-          </p>
+          {description && (
+            <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
+              {description}
+            </p>
+          )}
           <Button
             type="button"
             disabled={disabled}
@@ -246,15 +250,6 @@ export function FileUpload({
             <Upload aria-hidden="true" />
             {t(multiple ? 'fileUploadChooseFiles' : 'fileUploadChooseFile')}
           </Button>
-          {hydrated && (
-            <p className="mt-2 hidden text-xs text-muted-foreground [@media(hover:hover)]:block">
-              {t(
-                multiple
-                  ? 'fileUploadOrDropFilesHere'
-                  : 'fileUploadOrDropFileHere',
-              )}
-            </p>
-          )}
           <ul
             aria-label={t('fileUploadSupportedFormats')}
             className="mt-4 flex max-w-sm flex-wrap justify-center gap-1"

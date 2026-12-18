@@ -155,7 +155,6 @@ function ArchiveToolsContent() {
       onClearFiles={clearSelectedFiles}
       acceptedTypes="*/*"
       title={t('archivesDropFilesToCompress')}
-      description={t('archivesSelectMultipleFilesToCreateAn')}
       supportedFormats={[t('archivesAllFiles')]}
       emptyStateIcon={Upload}
       selectedFileIcon={FileIcon}
@@ -216,28 +215,11 @@ function ArchiveToolsContent() {
       onClearFiles={clearUploadedArchive}
       acceptedTypes=".7z,.zip,.tar,.gz,.tar.gz,.rar"
       title={t('archivesDropArchiveToExtract')}
-      description={t('archivesSupports7ZZIPTARGZIPFormats')}
       supportedFormats={['7Z', 'ZIP', 'TAR', 'GZIP', 'RAR']}
       emptyStateIcon={Upload}
       selectedFileIcon={FileArchive}
       disabled={isProcessing}
-    >
-      {uploadedArchive && (
-        <div className="flex flex-col gap-2">
-          <div className="flex min-w-0 items-start gap-3 rounded-lg border p-3">
-            <FileArchive className="h-8 w-8 text-primary" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
-                {uploadedArchive.name}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {formatFileSize(uploadedArchive.size, t)}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-    </FileUpload>
+    />
   )
 
   const archiveToolsNav = (

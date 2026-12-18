@@ -29,6 +29,15 @@ importers:
       '@ffmpeg/util':
         specifier: ^0.12.2
         version: 0.12.2
+      '@fontsource/caveat':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/dancing-script':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/great-vibes':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@icons-pack/react-simple-icons':
         specifier: ^13.16.0
         version: 13.16.0(react@19.3.1)
@@ -728,6 +737,15 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/caveat@5.3.1':
+    resolution: {integrity: sha512-iLWolDy4/kxYfQBOOfiTDNqTCKuGon5sU29GDXPyYJbR3FZABOpjQf+FTnEFhv7yCIY6klQZ1ex6oBi3umnSsQ==}
+
+  '@fontsource/dancing-script@5.3.1':
+    resolution: {integrity: sha512-BwWzi5Q+zNZkjrGdO0Ttwjnp5VgM6O3tSyeiyZzZFhTmXI2l2CLC3cpqYwBnstcCYezylbgK6dJPbwur6NkW2Q==}
+
+  '@fontsource/great-vibes@5.3.1':
+    resolution: {integrity: sha512-5EebbH7ArbGPjQUjbrJso1LmLyVC/ONpDKc3+C3GT3mfgfWfMu94KbuoyEcnbRCx2ti/LkksmSCHnri3ZhE27A==}
 
   '@icons-pack/react-simple-icons@13.16.0':
     resolution: {integrity: sha512-LOs+OW7CawzA+P6btA2XUQI4vWfAZ17t1b8GoPJjRXCHZN0cVuWJSvMdWjQZzgdgDl/PYJ0NTeGxUwnAmoLpuw==}
@@ -4064,6 +4082,12 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/caveat@5.3.1': {}
+
+  '@fontsource/dancing-script@5.3.1': {}
+
+  '@fontsource/great-vibes@5.3.1': {}
 
   '@icons-pack/react-simple-icons@13.16.0(react@19.3.1)':
     dependencies:

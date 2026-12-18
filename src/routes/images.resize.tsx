@@ -1,3 +1,4 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { message, renderMessage, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -7,7 +8,6 @@ import { useEffect, useState } from 'react'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
 import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -158,14 +158,6 @@ function ResizePage() {
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardContent className="flex flex-col gap-5 p-4 sm:p-6">
-          <div>
-            <h2 className="text-lg font-semibold">
-              {t('imagesResizeImageDimensions')}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t('imagesResizeStartWithTheOriginalSizeOr')}
-            </p>
-          </div>
           <Segmented
             size="stretch"
             label={t('imagesResizeResizePresets')}
@@ -180,6 +172,27 @@ function ResizePage() {
                   : `${percentage * 100}%`,
             }))}
           />
+          {original && (
+            <label className="grid gap-2 text-sm font-medium">
+              {t('studioScale')}
+              <Input
+                type="range"
+                min={1}
+                max={100}
+                disabled={isProcessing}
+                value={Math.max(
+                  1,
+                  Math.min(
+                    100,
+                    Math.round((Number(settings.width) * 100) / original.width),
+                  ),
+                )}
+                onChange={(event) =>
+                  applyPercentage(event.target.valueAsNumber / 100)
+                }
+              />
+            </label>
+          )}
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2 sm:gap-3">
             <div className="flex min-w-0 flex-col gap-2">
               <Label htmlFor="width">{t('imagesResizeWidthPx')}</Label>
@@ -258,14 +271,14 @@ function ResizePage() {
               {renderMessage(t, error)}
             </p>
           )}
-          <Button
+          <WorkspaceAction
             onClick={() => void resizeImage()}
             disabled={isProcessing || !validDimensions || !selectedFile}
             className="w-full sm:w-auto sm:self-end"
           >
             {isProcessing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {t('imagesResizeResizeDownload')}
-          </Button>
+          </WorkspaceAction>
         </CardContent>
       </Card>
       <ResultCard

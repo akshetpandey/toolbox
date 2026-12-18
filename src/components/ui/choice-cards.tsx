@@ -36,14 +36,17 @@ export function ChoiceCards<T extends string>({
   const generated = useId()
   const group = name ?? generated
   return (
-    <fieldset className={cn('min-w-0', className)} disabled={disabled}>
+    <fieldset
+      className={cn('@container min-w-0', className)}
+      disabled={disabled}
+    >
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
       <div
         className={cn(
           'grid gap-2',
-          columns === 2 && 'sm:grid-cols-2',
-          columns === 3 && 'sm:grid-cols-3',
-          columns === 4 && 'grid-cols-2 lg:grid-cols-4',
+          columns === 2 && '@xs:grid-cols-2',
+          columns === 3 && '@xs:grid-cols-2 @xl:grid-cols-3',
+          columns === 4 && 'grid-cols-2 @2xl:grid-cols-4',
         )}
       >
         {options.map((option) => {
@@ -76,7 +79,7 @@ export function ChoiceCards<T extends string>({
                 }
                 className="mt-0.5 focus-visible:outline-none"
               />
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 wrap-anywhere">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
                   <span id={`${id}-label`}>{option.label}</span>
                   {option.badge && (

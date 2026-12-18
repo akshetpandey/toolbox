@@ -1,10 +1,10 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { useFileOperation } from '@/contexts/FileOperation'
 import { createFileRoute } from '@tanstack/react-router'
 import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Loader2, Settings, Info, ShieldOff } from 'lucide-react'
 import { formatFileSize } from '@/lib/imagemagick'
 import { downloadBlob } from '@/lib/shared'
@@ -84,6 +84,8 @@ function MetadataPage() {
     }
   }
 
+  if (!selectedFile) return null
+
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
@@ -121,9 +123,7 @@ function MetadataPage() {
             </dl>
           ) : (
             <p className="text-sm text-muted-foreground">
-              {selectedFile
-                ? t('imagesMetadataReadingImageInformation')
-                : t('imagesMetadataChooseAnImageToViewIts')}
+              {t('imagesMetadataReadingImageInformation')}
             </p>
           )}
         </CardContent>
@@ -142,7 +142,7 @@ function MetadataPage() {
               <Loader2 className="size-4 animate-spin" />
               {t('imagesMetadataReadingImageMetadata')}
             </p>
-          ) : selectedFile && Object.keys(exifMetadata).length > 0 ? (
+          ) : Object.keys(exifMetadata).length > 0 ? (
             <dl className="max-h-96 min-w-0 overflow-y-auto divide-y divide-border text-sm">
               {Object.entries(exifMetadata)
                 .filter(([, value]) => value !== null && value !== '')
@@ -160,37 +160,33 @@ function MetadataPage() {
             </dl>
           ) : (
             <p className="text-sm text-muted-foreground">
-              {selectedFile
-                ? t('imagesMetadataNoEmbeddedImageMetadataWasFound')
-                : t('imagesMetadataChooseAnImageToInspectIts')}
+              {t('imagesMetadataNoEmbeddedImageMetadataWasFound')}
             </p>
           )}
-          {selectedFile && (
-            <div className="space-y-3 border-t pt-4">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {t('imagesMetadataRemoveEmbeddedEXIFGPSXMPAnd')}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {t('imagesMetadataAvailableForJPEGPNGWebPAnd')}
-              </p>
-              {supportsRemoval && (
-                <Button
-                  onClick={() => void handleStripMetadata()}
-                  disabled={isStrippingMetadata || isProcessing}
-                  className="h-auto min-h-11 w-full whitespace-normal sm:w-auto"
-                >
-                  {isStrippingMetadata ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <ShieldOff className="size-4" />
-                  )}
-                  {isStrippingMetadata
-                    ? t('imagesMetadataRemovingMetadata')
-                    : t('imagesMetadataDownloadWithoutMetadata')}
-                </Button>
-              )}
-            </div>
-          )}
+          <div className="space-y-3 border-t pt-4">
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t('imagesMetadataRemoveEmbeddedEXIFGPSXMPAnd')}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {t('imagesMetadataAvailableForJPEGPNGWebPAnd')}
+            </p>
+            {supportsRemoval && (
+              <WorkspaceAction
+                onClick={() => void handleStripMetadata()}
+                disabled={isStrippingMetadata || isProcessing}
+                className="h-auto min-h-11 w-full whitespace-normal sm:w-auto"
+              >
+                {isStrippingMetadata ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <ShieldOff className="size-4" />
+                )}
+                {isStrippingMetadata
+                  ? t('imagesMetadataRemovingMetadata')
+                  : t('imagesMetadataDownloadWithoutMetadata')}
+              </WorkspaceAction>
+            )}
+          </div>
           {stripError && (
             <p role="alert" className="break-words text-sm text-destructive">
               {renderMessage(t, stripError)}

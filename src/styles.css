@@ -345,11 +345,10 @@ input[type='range']:disabled {
 }
 @layer components {
   .file-summary img {
-    max-height: 144px;
+    max-height: 44dvh;
     object-fit: contain;
   }
   .file-summary video {
-    max-height: 220px;
     width: 100%;
     border-radius: calc(var(--radius) - 2px);
     background: oklch(0.15 0.01 266);
@@ -472,11 +471,6 @@ input[type='range']:disabled {
     -8px 0;
 }
 
-@media (max-width: 639px) {
-  .file-summary img {
-    max-height: 96px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -495,7 +489,9 @@ input[type='range'].dual-range {
   height: 100%;
 }
 input[type='range'].dual-range::-webkit-slider-runnable-track {
+  height: 100%;
   background: transparent;
+  box-shadow: none;
 }
 input[type='range'].dual-range::-moz-range-track,
 input[type='range'].dual-range::-moz-range-progress {
@@ -503,9 +499,27 @@ input[type='range'].dual-range::-moz-range-progress {
 }
 input[type='range'].dual-range::-webkit-slider-thumb {
   pointer-events: auto;
+  cursor: ew-resize;
+  box-sizing: border-box;
+  width: 22px;
+  height: 100%;
+  margin: 0;
+  border-radius: 6px;
+  background: linear-gradient(var(--primary-foreground) 0 0) center / 2px 16px
+    no-repeat var(--primary);
+  transform: none;
 }
 input[type='range'].dual-range::-moz-range-thumb {
   pointer-events: auto;
+  cursor: ew-resize;
+  box-sizing: border-box;
+  width: 22px;
+  height: 100%;
+  margin: 0;
+  border-radius: 6px;
+  background: linear-gradient(var(--primary-foreground) 0 0) center / 2px 16px
+    no-repeat var(--primary);
+  transform: none;
 }
 
 /* Hide scrollbars for horizontal scrolling */
@@ -516,4 +530,179 @@ input[type='range'].dual-range::-moz-range-thumb {
 
 .scrollbar-hide::-webkit-scrollbar {
   display: none; /* Safari and Chrome */
+}
+
+/* A single scroll surface keeps the primary action accessible, including while
+   a user is working at the bottom of a tall document. */
+.studio {
+  --desk: color-mix(in oklab, var(--muted) 85%, var(--border));
+  --gutter: clamp(1rem, 3vw, 2rem);
+  background: var(--card);
+}
+.studio-header {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.375rem, 1.4vw, 1.25rem);
+  min-height: 4rem;
+  padding: 0.375rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.source-slot {
+  flex: 1;
+  min-width: 0;
+}
+.source-slot:not(:empty) + h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.action-slot {
+  max-width: 45%;
+}
+.action-slot button {
+  width: auto;
+  overflow-wrap: anywhere;
+}
+.action-slot:has(> button + button) {
+  display: flex;
+  gap: 0.5rem;
+}
+.action-slot > button:has(+ button) {
+  flex-shrink: 1;
+}
+@media (max-width: 1151px) {
+  .action-slot:has(> button + button) {
+    max-width: 55%;
+  }
+  .studio-header:has(.action-slot > button + button) > p {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .studio-header:has(.action-slot > button + button) {
+    flex-wrap: wrap;
+  }
+  .action-slot:has(> button + button) {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+  .action-slot:has(> button + button) button {
+    flex-grow: 1;
+  }
+}
+[data-slot='tool-files'],
+.studio-preview {
+  background: var(--desk);
+  padding: var(--gutter);
+}
+[data-slot='tool-files'] > *,
+.studio-preview > * {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+.file-upload[data-in-header] {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.file-upload[data-in-header] .file-summary :is(ol, ul) {
+  background: var(--card);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  box-shadow: var(--shadow-card);
+}
+[data-slot='tool-files']:has([data-in-header]):not(
+    :has([data-has-preview], [role='alert'], [role='status'])
+  ) {
+  padding: 0;
+}
+[data-slot='tool-controls'] {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+[data-slot='tool-controls'] > * {
+  min-width: 0;
+}
+[data-slot='tool-controls'] [data-slot='card'] {
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-slot='tool-controls'] [data-slot='card-content'] {
+  width: 100%;
+  max-width: 67rem;
+  margin-inline: auto;
+}
+[data-slot='tool-controls'] > :is(p, [role='status'], [role='alert']) {
+  margin: 1rem var(--gutter);
+}
+.studio [data-slot='card-content'] h2 {
+  font-size: 1rem;
+}
+.studio-preview video,
+.file-summary video {
+  max-height: 44dvh;
+  background: #111827;
+}
+@media (max-width: 639px) {
+  .studio-header {
+    min-height: 3.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+  .action-slot button {
+    font-size: 0.8125rem;
+    line-height: 1.15;
+    padding: 0.375rem 0.625rem;
+  }
+  .source-slot button {
+    padding-inline: 0.5rem;
+    width: 2.75rem;
+  }
+  .studio [data-slot='tool-scroll'] {
+    scroll-padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  [data-slot='tool-files'],
+  .studio-preview {
+    padding: 0.875rem;
+  }
+}
+
+.studio .result-card {
+  width: calc(100% - 2 * var(--gutter));
+  max-width: 64rem;
+  margin-inline: auto;
+  margin-bottom: var(--gutter);
+}
+.studio-header .action-slot {
+  min-width: 0;
+}
+.studio-header .action-slot button {
+  min-width: 0;
+}
+
+/* Keep the preview in view while scrolling through longer settings panels. */
+@media (min-width: 1152px) {
+  [data-split-preview] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(28rem, 39vw, 38rem);
+    background: var(--desk);
+  }
+  [data-split-preview] > :is([data-slot='tool-files'], .studio-preview) {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    min-height: min(74dvh, 48rem);
+    align-content: center;
+  }
+  [data-split-preview] > [data-slot='tool-controls'] {
+    background: var(--card);
+    border-inline-start: 1px solid var(--border);
+  }
+  [data-split-preview] .file-summary figure :is(img, video) {
+    max-height: 62dvh;
+  }
 }

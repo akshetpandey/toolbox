@@ -57,6 +57,7 @@ test('video join uses the accessible file order and keeps the downloadable resul
 })
 
 test('audio cancellation keeps the selected file and never downloads the cancelled result', async () => {
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:audio-preview')
   const source = new File(['audio'], 'voice.m4a', { type: 'audio/mp4' })
   vi.mocked(convertAudio).mockImplementationOnce(
     (_, _format, signal) =>

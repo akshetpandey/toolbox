@@ -156,9 +156,6 @@ function ImagesToPDFRoute() {
           ],
         })}
       >
-        <h2 className="text-lg font-semibold">
-          {t('pdfsFromImagesPutYourImagesInOnePDF')}
-        </h2>
         <p className="text-sm text-muted-foreground">
           {t('pdfsFromImagesUseTheArrowsToArrangeThe')}
         </p>

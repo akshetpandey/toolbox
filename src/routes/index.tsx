@@ -95,21 +95,21 @@ function App() {
     allTools.filter((tool) => tool.route === route),
   )
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12 lg:py-16">
+    <div className="h-full overflow-y-auto bg-muted/50">
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9">
         <header className="max-w-3xl">
-          <p className="mb-5 inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-sm font-medium text-success">
+          <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-sm font-medium text-success">
             <ShieldCheck aria-hidden="true" className="size-4" />
             {t('indexPrivateByDesign')}
           </p>
-          <h1 className="text-[2rem] leading-[1.1] font-semibold tracking-tight sm:text-5xl lg:text-[3.5rem]">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
             {homePage.heading}
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             {homePage.intro}
           </p>
         </header>
-        <div className="relative mt-8 max-w-2xl">
+        <div className="relative mt-5 max-w-2xl">
           <label
             htmlFor="tool-search"
             className="mb-2 block text-sm font-medium"
@@ -165,7 +165,7 @@ function App() {
             {t('indexTryJPGToPNGOrMerge')}
           </p>
         </div>
-        <section aria-labelledby="popular-tools" className="mt-10 sm:mt-12">
+        <section aria-labelledby="popular-tools" className="mt-10 sm:mt-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 id="popular-tools" className="text-lg font-semibold">
               {hasQuery ? t('indexSearchResults') : t('indexPopularTools')}

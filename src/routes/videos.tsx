@@ -21,7 +21,7 @@ import {
 import type { FFmpegProcessor, VideoFile, VideoMetadata } from '@/lib/ffmpeg'
 import { runMediaJob } from '@/lib/mediaJobs'
 import { readAnimationInfo } from '@/lib/animation'
-import { formatFileSize, formatDuration } from '@/lib/shared'
+import { formatDuration } from '@/lib/shared'
 import { useProcessing } from '@/contexts/ProcessingContext'
 import {
   VideoToolsContext,
@@ -90,84 +90,50 @@ function VideoFileUpload({
       onClearFiles={onClear}
       acceptedTypes="video/*,image/gif,image/apng,image/png,.mp4,.webm,.avi,.mov,.mkv,.gif,.apng,.png"
       title={t('videosDropAVideoOrAnimationHere')}
-      description={t('videosVideoFilesGIFsAndAnimatedPNGs')}
       supportedFormats={['MP4', 'WebM', 'AVI', 'MOV', 'MKV', 'GIF', 'APNG']}
       emptyStateIcon={Upload}
       selectedFileIcon={FileVideo}
     >
-      {selectedFiles.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex flex-col gap-2">
-            {selectedFiles.map((file) => (
-              <div key={file.name} className="flex flex-col gap-2">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <FileVideo aria-hidden="true" className="size-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium break-all text-foreground">
-                      {file.name}
-                    </p>
-                    <p className="flex flex-wrap gap-x-1.5 text-sm text-muted-foreground">
-                      <span>{formatFileSize(file.size, t)}</span>
-                      {file.dimensions && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {t('mediaDimensions', {
-                              dimensions: imageDimensions(
-                                file.dimensions.width,
-                                file.dimensions.height,
-                              ),
-                            })}
-                          </span>
-                        </>
-                      )}
-                      {file.duration && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {t('videosDuration') + ' '}
-                            {formatDuration(file.duration)}
-                          </span>
-                        </>
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <details open={showPreview}>
-                  <summary className="text-sm font-medium">
-                    {file.animation
-                      ? t('videosPreviewAnimation')
-                      : t('videosPreviewVideo')}
-                  </summary>
-                  {file.animation ? (
-                    <img
-                      src={file.preview}
-                      alt={t('videosSourceAnimationPreview')}
-                      className="mt-2 max-h-64 max-w-full rounded-lg object-contain"
-                    />
-                  ) : (
-                    <video
-                      aria-label={t('videosSourceVideoPreview')}
-                      src={file.preview}
-                      className="mt-2 max-h-64 w-full rounded-lg bg-muted"
-                      controls
-                      preload="metadata"
-                      onError={() => setFailedPreview(file.preview)}
-                    />
-                  )}
-                  {failedPreview === file.preview && (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {t('videosPreviewIsUnavailableForThisVideo')}
-                    </p>
-                  )}
-                </details>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {showPreview
+        ? selectedFiles.map((file) => (
+            <figure
+              key={file.name}
+              className="flex flex-col items-center gap-2"
+            >
+              {file.animation ? (
+                <img
+                  src={file.preview}
+                  alt={t('videosSourceAnimationPreview')}
+                  className="max-h-[44dvh] max-w-full rounded-lg object-contain"
+                />
+              ) : (
+                <video
+                  aria-label={t('videosSourceVideoPreview')}
+                  src={file.preview}
+                  className="max-h-[44dvh] w-full rounded-lg bg-muted"
+                  controls
+                  preload="metadata"
+                  onError={() => setFailedPreview(file.preview)}
+                />
+              )}
+              {failedPreview === file.preview && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {t('videosPreviewIsUnavailableForThisVideo')}
+                </p>
+              )}
+              <figcaption className="text-xs text-muted-foreground">
+                {file.dimensions &&
+                  t('mediaDimensions', {
+                    dimensions: imageDimensions(
+                      file.dimensions.width,
+                      file.dimensions.height,
+                    ),
+                  })}
+                {file.duration ? ' · ' + formatDuration(file.duration) : ''}
+              </figcaption>
+            </figure>
+          ))
+        : undefined}
     </FileUpload>
   )
 }
@@ -526,6 +492,7 @@ function SingleVideoWorkspace() {
   return (
     <VideoToolsContext.Provider value={contextValue}>
       <ToolLayout
+        splitPreview={currentTab !== 'trim' && selectedFiles.length > 0}
         title={
           {
             metadata: t('videosVideoInformation'),
@@ -545,7 +512,7 @@ function SingleVideoWorkspace() {
               onFileSelect={handleFileSelect}
               onClear={clearSelectedFile}
               disabled={isPreparing || isProcessing}
-              showPreview={currentTab === 'trim'}
+              showPreview={currentTab !== 'trim'}
             />
             {isPreparing && (
               <div
@@ -567,16 +534,6 @@ function SingleVideoWorkspace() {
                   : t('videosVideoToolsCouldNotLoadCheck')}
               </div>
             )}
-            {!isPreparing &&
-              !isProcessing &&
-              selectedFiles[0] &&
-              metadata[selectedFiles[0].name] &&
-              !preparationError &&
-              !error && (
-                <p role="status" className="text-sm text-muted-foreground">
-                  {t('videosReadyToProcessYourVideoStays')}
-                </p>
-              )}
           </div>
         }
         navigationComponent={

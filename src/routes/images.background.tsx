@@ -1,3 +1,4 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -5,7 +6,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { ChoiceCards } from '@/components/ui/choice-cards'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -184,27 +184,6 @@ function RemoveImageBackground() {
               {t('imagesBackgroundAnimatedImagesExportTheirFirstFrame')}
             </p>
           </div>
-          {mode === 'color' && selectedFile && (
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">
-                {t('imagesBackgroundSelectASpotInTheImage')}
-              </p>
-              <button
-                type="button"
-                aria-label={t('imagesBackgroundSampleAColorFromTheImage')}
-                disabled={isProcessing}
-                className="grid min-h-11 w-full min-w-11 cursor-crosshair place-items-center rounded-lg bg-muted/70 p-3 ring-1 ring-border ring-inset transition-shadow hover:ring-primary/50"
-                onClick={sampleColor}
-              >
-                <img
-                  ref={preview}
-                  src={selectedFile.preview}
-                  alt={t('imagesBackgroundBackgroundColorPreview')}
-                  className="checkerboard block max-h-[45vh] max-w-full rounded-sm"
-                />
-              </button>
-            </div>
-          )}
           {mode === 'color' && (
             <fieldset className="space-y-4" disabled={isProcessing}>
               <div className="flex min-h-11 items-center gap-3">
@@ -244,12 +223,42 @@ function RemoveImageBackground() {
               </div>
             </fieldset>
           )}
+          {selectedFile &&
+            (mode === 'color' ? (
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">
+                  {t('imagesBackgroundSelectASpotInTheImage')}
+                </p>
+                <button
+                  type="button"
+                  aria-label={t('imagesBackgroundSampleAColorFromTheImage')}
+                  disabled={isProcessing}
+                  className="grid min-h-11 w-full min-w-11 cursor-crosshair place-items-center rounded-lg bg-muted/70 p-3 ring-1 ring-border ring-inset transition-shadow hover:ring-primary/50"
+                  onClick={sampleColor}
+                >
+                  <img
+                    ref={preview}
+                    src={selectedFile.preview}
+                    alt={t('imagesBackgroundBackgroundColorPreview')}
+                    className="checkerboard block max-h-[45dvh] max-w-full rounded-sm"
+                  />
+                </button>
+              </div>
+            ) : (
+              <div className="flex justify-center rounded-lg bg-muted/70 p-3">
+                <img
+                  src={selectedFile.preview}
+                  alt={selectedFile.name}
+                  className="checkerboard block max-h-[45dvh] max-w-full rounded-sm object-contain"
+                />
+              </div>
+            ))}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {renderMessage(t, error)}
             </p>
           )}
-          <Button
+          <WorkspaceAction
             className="w-full sm:w-auto"
             disabled={!selectedFile || isProcessing}
             onClick={() => void removeBackground()}
@@ -257,7 +266,7 @@ function RemoveImageBackground() {
             {isProcessing
               ? t('imagesBackgroundRemovingBackground')
               : t('imagesBackgroundRemoveBackgroundDownloadPNG')}
-          </Button>
+          </WorkspaceAction>
         </CardContent>
       </Card>
       {result && outputPreview?.blob === result.blob && (

@@ -1,3 +1,5 @@
+import { useWorkspaceState } from '@/hooks/useWorkspaceState'
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import type { MessageText } from '@/i18n/messages'
 import { message, renderMessage } from '@/i18n/messages'
 import { messageFromError } from '@/i18n/MessageError'
@@ -41,6 +43,10 @@ function ExtractPage() {
   const [error, setError] = useState<MessageText>('')
   const [activity, setActivity] = useState('')
   const [password, setPassword] = useState('')
+  const [excluded, setExcluded] = useWorkspaceState(
+    'archives.excluded',
+    new Set<number>(),
+  )
   const version = useRef(0)
   const busy = useRef(false)
   useEffect(() => {
@@ -76,7 +82,7 @@ function ExtractPage() {
       if (action === 'extract') {
         await decompressArchive(password)
         if (version.current === request) setPassword('')
-      } else await downloadAllFiles()
+      } else await downloadAllFiles(excluded.size ? excluded : undefined)
     } catch (cause) {
       if (version.current === request)
         setError(
@@ -99,14 +105,6 @@ function ExtractPage() {
     <div className="space-y-4">
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
-          <div className="space-y-2">
-            <h2 className="text-lg font-semibold">
-              {t('archivesExtractOpenAnArchive')}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {t('archivesExtractChooseAZIP7ZTARGZIP')}
-            </p>
-          </div>
           {initializationError && (
             <div role="alert" className="space-y-2 text-sm">
               <p>{t('archivesExtractArchiveToolsCouldNotBeLoaded')}</p>
@@ -161,7 +159,7 @@ function ExtractPage() {
             </details>
           )}
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <Button
+            <WorkspaceAction
               onClick={() => void run('extract')}
               disabled={!uploadedArchive || isProcessing || !isInitialized}
             >
@@ -173,11 +171,11 @@ function ExtractPage() {
               {activity === 'extract'
                 ? t('archivesExtractExtractingFiles')
                 : t('archivesExtractExtractFiles')}
-            </Button>
+            </WorkspaceAction>
             {fileCount > 0 && (
               <Button
                 onClick={() => void run('download')}
-                disabled={isProcessing}
+                disabled={isProcessing || fileCount === excluded.size}
                 variant="outline"
               >
                 {activity === 'download' ? (
@@ -187,7 +185,9 @@ function ExtractPage() {
                 )}
                 {activity === 'download'
                   ? t('archivesExtractPreparingZIP')
-                  : t('archivesExtractDownloadAllAsZIP')}
+                  : excluded.size
+                    ? t('studioDownloadSelected')
+                    : t('archivesExtractDownloadAllAsZIP')}
               </Button>
             )}
           </div>
@@ -220,6 +220,31 @@ function ExtractPage() {
                 )}
               </p>
             </div>
+            <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+              <input
+                className="size-5 accent-primary"
+                type="checkbox"
+                disabled={isProcessing || !fileCount}
+                checked={!!fileCount && !excluded.size}
+                ref={(node) => {
+                  if (node)
+                    node.indeterminate =
+                      excluded.size > 0 && excluded.size < fileCount
+                }}
+                onChange={(e) =>
+                  setExcluded(
+                    e.target.checked
+                      ? new Set()
+                      : new Set(
+                          extractedFiles.flatMap((f, i) =>
+                            f.isDirectory ? [] : [i],
+                          ),
+                        ),
+                  )
+                }
+              />
+              {t('studioSelectAll')} ({fileCount - excluded.size}/{fileCount})
+            </label>
             <ul
               aria-label={t('archivesExtractExtractedFiles')}
               className="max-h-[36rem] space-y-2 overflow-y-auto"
@@ -230,6 +255,21 @@ function ExtractPage() {
                   className="min-w-0 rounded-lg border p-3"
                 >
                   <div className="flex min-w-0 items-start gap-2">
+                    {!file.isDirectory && (
+                      <input
+                        type="checkbox"
+                        aria-label={file.name}
+                        className="size-5 shrink-0 accent-primary"
+                        disabled={isProcessing}
+                        checked={!excluded.has(index)}
+                        onChange={() => {
+                          const next = new Set(excluded)
+                          if (next.has(index)) next.delete(index)
+                          else next.add(index)
+                          setExcluded(next)
+                        }}
+                      />
+                    )}
                     {file.isDirectory ? (
                       <Folder
                         aria-hidden="true"

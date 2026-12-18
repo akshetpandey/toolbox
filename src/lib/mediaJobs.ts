@@ -10,8 +10,14 @@ export interface TimeRange {
   start: number
   end?: number
 }
-export type MediaJob =
-  | { kind: 'probe'; file: File }
+export interface Waveform {
+  duration: number
+  peaks: Float32Array
+}
+type PreviewJob =
+  | { kind: 'waveform'; file: File }
+  | { kind: 'frames'; file: File; start: number; end: number }
+type ExportJob =
   | {
       kind: 'convert'
       file: File
@@ -30,9 +36,9 @@ export type MediaJob =
   | { kind: 'joinAudio'; files: readonly File[]; format: AudioFormat }
   | { kind: 'joinVideo'; files: readonly File[] }
 
-export type MediaResponse =
-  | { progress: number }
-  | { result: VideoMetadata | Blob | null }
+export type MediaJob = ExportJob | PreviewJob | { kind: 'probe'; file: File }
+type JobResult = VideoMetadata | Blob | Waveform | Blob[] | null
+export type MediaResponse = { progress: number } | { result: JobResult }
 
 type Progress = (fraction: number) => void
 
@@ -43,7 +49,15 @@ export function runMediaJob(
   signal?: AbortSignal,
 ): Promise<VideoMetadata | null>
 export function runMediaJob(
-  job: Exclude<MediaJob, { kind: 'probe' }>,
+  job: Extract<PreviewJob, { kind: 'waveform' }>,
+  signal: AbortSignal,
+): Promise<Waveform | null>
+export function runMediaJob(
+  job: Extract<PreviewJob, { kind: 'frames' }>,
+  signal: AbortSignal,
+): Promise<Blob[] | null>
+export function runMediaJob(
+  job: ExportJob,
   signal: AbortSignal,
   progress?: Progress,
 ): Promise<Blob | null>
@@ -62,9 +76,7 @@ export async function runMediaJob(
   } catch {
     return null
   }
-  const { promise, resolve, reject } = Promise.withResolvers<
-    VideoMetadata | Blob | null
-  >()
+  const { promise, resolve, reject } = Promise.withResolvers<JobResult>()
   const cancel = () => reject(signal?.reason)
   signal?.addEventListener('abort', cancel, { once: true })
   try {
@@ -104,7 +116,7 @@ export function videoProcessor(
 ): VideoProcessor {
   const { file } = source
   const process = async (
-    job: Exclude<MediaJob, { kind: 'probe' }> | null,
+    job: ExportJob | null,
     run: (processor: FFmpegProcessor) => Promise<Blob>,
   ) => {
     if (job && !source.animation) {

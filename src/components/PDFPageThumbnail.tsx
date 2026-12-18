@@ -126,9 +126,13 @@ export function PDFPageThumbnail({
       {url ? (
         <img
           src={url}
+          draggable={false}
           alt={t('pDFPageThumbnailPreviewOfPage', { number: index + 1 })}
-          className="size-full min-h-0 min-w-0 object-contain"
-          style={{ transform: `rotate(${rotation}deg)` }}
+          className="pointer-events-none size-full min-h-0 min-w-0 object-contain select-none"
+          style={{
+            transform: `rotate(${rotation}deg)`,
+            maxHeight: rotation % 180 ? '76%' : undefined,
+          }}
         />
       ) : url === null ? (
         <span className="text-center text-xs text-muted-foreground">

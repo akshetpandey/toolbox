@@ -43,9 +43,6 @@ function PDFCompressRoute() {
         }
       }}
     >
-      <h2 className="text-lg font-semibold">
-        {t('pdfsCompressChooseCompression')}
-      </h2>
       <p className="text-sm text-muted-foreground">
         {t('pdfsCompressEverySettingPreservesTextAndPage')}
       </p>

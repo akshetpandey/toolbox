@@ -62,12 +62,12 @@ test('desktop PDF navigation keeps every category visible on a short viewport', 
     expect(bounds.top, name).toBeGreaterThanOrEqual(navBounds.top)
     expect(bounds.bottom, name).toBeLessThanOrEqual(navBounds.bottom)
   }
-  const current = screen.getByRole('link', { name: 'PDF to editable Word' })
+  const current = screen.getByRole('button', { name: 'PDF to editable Word' })
   const bounds = current.getBoundingClientRect()
   expect(
     document
       .elementFromPoint(bounds.left + 8, bounds.top + bounds.height / 2)
-      ?.closest('a'),
+      ?.closest('button'),
   ).toBe(current)
   expect(nav.scrollTop).toBe(0)
 })
@@ -191,6 +191,7 @@ test.each([
     ['/audio/trim', 'Trim audio'],
     ['/audio/join', 'Join audio'],
     ['/pdfs/merge', 'Merge PDFs'],
+    ['/pdfs/edit', 'Edit PDF or fill a form'],
     ['/pdfs/compress', 'Compress PDF'],
     ['/pdfs/split', 'Split or extract PDF pages'],
     ['/pdfs/organize', 'Organize PDF pages'],
@@ -218,36 +219,37 @@ test.each([
     const card = document.querySelector<HTMLElement>(
       '[data-slot="tool-controls"] [data-slot="card"]',
     )
-    expect(card, `${title}: settings card`).not.toBeNull()
-    const uploadBounds = upload.getBoundingClientRect()
-    const cardBounds = card!.getBoundingClientRect()
-    const cardStyle = getComputedStyle(card!)
-    expect(
-      parseFloat(cardStyle.borderTopWidth),
-      `${title}: card border`,
-    ).toBeGreaterThan(0)
-    expect(cardStyle.backgroundColor, `${title}: card surface`).toBe(
-      getComputedStyle(upload).backgroundColor,
-    )
-    if (width >= 1280) {
-      expect(cardBounds.top, `${title}: aligned card tops`).toBeCloseTo(
-        uploadBounds.top,
-        0,
-      )
-      expect(cardBounds.left, `${title}: side-by-side columns`).toBeGreaterThan(
-        uploadBounds.right,
-      )
-      expect(screen.queryByRole('combobox', { name: 'Tool' })).toBeNull()
+    expect(document.querySelector('#tool-instructions')).toBeNull()
+    if (!card) {
+      expect([
+        '/images/redact',
+        '/images/crop',
+        '/images/metadata',
+        '/videos/metadata',
+        '/utilities/metadata',
+        '/utilities/hash',
+        '/pdfs/edit',
+        '/pdfs/organize',
+        '/pdfs/redact',
+        '/pdfs/sign',
+        '/pdfs/watermark',
+      ]).toContain(to)
     } else {
+      const uploadBounds = upload.getBoundingClientRect()
+      const cardBounds = card.getBoundingClientRect()
+      const cardStyle = getComputedStyle(card)
       expect(
-        cardBounds.top,
-        `${title}: stacked mobile cards`,
-      ).toBeGreaterThanOrEqual(uploadBounds.bottom)
-      expect(cardBounds.left, `${title}: consistent mobile edge`).toBeCloseTo(
-        uploadBounds.left,
-        0,
+        parseFloat(cardStyle.borderTopWidth),
+        `${title}: card border`,
+      ).toBeGreaterThan(0)
+      expect(cardStyle.backgroundColor, `${title}: card surface`).toBe(
+        getComputedStyle(upload).backgroundColor,
       )
+      expect(cardBounds.top, title).toBeGreaterThanOrEqual(uploadBounds.bottom)
+      expect(cardBounds.left).toBeLessThanOrEqual(uploadBounds.left)
+      expect(cardBounds.right).toBeGreaterThanOrEqual(uploadBounds.right)
     }
+    expect(screen.queryByRole('combobox', { name: 'Tool' })).toBeNull()
     const toolChips = screen.queryByRole('navigation', { name: 'Tool' })
     if (toolChips && toolChips.getBoundingClientRect().width > 0) {
       const chips = toolChips.getBoundingClientRect()
@@ -283,7 +285,7 @@ test.each([
       .map(String)
       .filter((message) => /must be used within a .*Provider/.test(message)),
   ).toEqual([])
-  if (width < 1280) {
+  if (width < 1024) {
     const tools = screen.getByRole('button', { name: 'Tools' })
     await userEvent.click(tools)
     const dialog = screen.getByRole('dialog', { name: 'Choose a tool' })
@@ -303,18 +305,14 @@ test.each([
   }
 })
 
-test.each([375, 1440])(
+test.each([320, 375, 768, 1440])(
   'populated redaction shares the image workspace at %s px',
   async (width) => {
     await page.viewport(width, 1000)
     const router = await openApp('/images/redact')
-    expect(
-      screen.getByRole('heading', { name: 'Redaction settings' }),
-    ).toBeTruthy()
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Add area' })
-        .disabled,
-    ).toBe(true)
+    expect(screen.queryByText('Redaction settings')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add area' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Redaction mode' })).toBeNull()
     const response = await fetch(
       new URL('../lib/__tests__/fixtures/sample-real.png', import.meta.url),
     )
@@ -338,30 +336,45 @@ test.each([375, 1440])(
     const canvas = screen
       .getByLabelText('Image redaction canvas')
       .getBoundingClientRect()
-    const card = document
-      .querySelector('[data-slot="tool-controls"] [data-slot="card"]')!
-      .getBoundingClientRect()
-    expect(screen.getByRole('img', { name: 'photo.png' })).toBeTruthy()
-    expect(canvas.width).toBeLessThanOrEqual(card.width)
-    if (width >= 1280) {
-      expect(card.top).toBeCloseTo(upload.top, 0)
-      expect(card.left).toBeGreaterThan(upload.right)
-    } else {
-      expect(card.top).toBeGreaterThanOrEqual(upload.bottom)
-    }
-    await userEvent.click(screen.getByRole('button', { name: 'Add area' }))
+    const toolbar = screen.getByRole('group', { name: 'Redaction mode' })
+    expect(screen.getByText('photo.png')).toBeTruthy()
+    expect(toolbar.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      canvas.top,
+    )
+    expect(canvas.width).toBeLessThanOrEqual(width)
+    expect(screen.queryByRole('button', { name: 'Add area' })).toBeNull()
+    screen.getByLabelText('Image redaction canvas').focus()
+    await userEvent.keyboard('{Enter}')
     expect(screen.getByRole('group', { name: 'Redaction areas' })).toBeTruthy()
-    if (width >= 1280) {
-      expect(
-        screen.getByRole('button', { name: 'Download' }).getBoundingClientRect()
-          .bottom,
-      ).toBeLessThanOrEqual(1000)
+    const actions = ['Download Without Metadata', 'Download'].map((name) => {
+      const button = screen.getByRole<HTMLButtonElement>('button', { name })
+      expect(button.closest('.studio-header')).toBeTruthy()
+      expect(button.disabled).toBe(false)
+      const bounds = button.getBoundingClientRect()
+      expect(bounds.left).toBeGreaterThanOrEqual(0)
+      expect(bounds.right).toBeLessThanOrEqual(width)
+      expect(bounds.height).toBeGreaterThanOrEqual(44)
+      expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth)
+      if (name === 'Download') {
+        const label = document.createRange()
+        label.selectNodeContents(button.querySelector('span')!)
+        expect(label.getClientRects()).toHaveLength(1)
+      }
+      return bounds
+    })
+    expect(actions[0].top).toBe(actions[1].top)
+    expect(actions[0].right).toBeLessThanOrEqual(actions[1].left)
+    if (width < 768) {
+      expect(actions[0].top).toBeGreaterThanOrEqual(
+        screen.getByText('photo.png').getBoundingClientRect().bottom,
+      )
     }
     await act(() => router.navigate({ to: '/images/resize' }))
     const resizeUpload = screen
       .getByRole('region', { name: 'Selected files' })
       .getBoundingClientRect()
-    expect(resizeUpload.width).toBeCloseTo(upload.width, 0)
+    expect(resizeUpload.width).toBeLessThanOrEqual(width)
+    expect(upload.width).toBeLessThanOrEqual(width)
     await act(() => router.navigate({ to: '/images/redact' }))
     expect(screen.getByRole('button', { name: 'Area 1 · Box' })).toBeTruthy()
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
@@ -382,20 +395,24 @@ test.each([375, 1440])(
     fireEvent.change(screen.getByLabelText('Upload file'), {
       target: { files: [file] },
     })
-    await screen.findByText(
-      'Ready to process. Your video stays on this device.',
-      {},
+    const mode = await screen.findByLabelText<HTMLSelectElement>('Compress by')
+    await waitFor(
+      () => {
+        expect(screen.getByText('clip.webm')).toBeTruthy()
+        expect(mode.disabled).toBe(false)
+      },
       { timeout: 20000 },
     )
     const upload = screen
       .getByRole('region', { name: 'Selected files' })
       .getBoundingClientRect()
-    const card = screen
-      .getByRole('heading', { name: 'Compression settings' })
-      .closest('[data-slot="card"]')!
-      .getBoundingClientRect()
-    if (width >= 1280) expect(card.top).toBeCloseTo(upload.top, 0)
-    else expect(card.top).toBeGreaterThanOrEqual(upload.bottom)
+    const card = mode.closest('[data-slot="card"]')!.getBoundingClientRect()
+    if (width >= 1152) {
+      expect(card.left).toBeGreaterThanOrEqual(upload.right)
+      expect(card.top).toBeLessThanOrEqual(upload.top)
+    } else {
+      expect(card.top).toBeGreaterThanOrEqual(upload.bottom)
+    }
     await userEvent.click(screen.getByRole('radio', { name: /Smaller file/ }))
     await userEvent.click(
       screen.getByText('Advanced settings', { exact: true }),
@@ -432,13 +449,13 @@ test('a populated phone workspace stays compact and survives Home and Back', asy
   const thumbnail = screen
     .getByRole('img', { name: 'photo.png' })
     .getBoundingClientRect()
-  expect(thumbnail.width).toBe(64)
-  expect(thumbnail.height).toBe(64)
+  expect(thumbnail.width).toBeGreaterThan(250)
+  expect(thumbnail.height).toBeGreaterThan(120)
   expect(
     screen
       .getByRole('region', { name: 'Selected files' })
       .getBoundingClientRect().height,
-  ).toBeLessThan(190)
+  ).toBeLessThan(300)
   fireEvent.change(screen.getByLabelText('Width (px)'), {
     target: { value: '700' },
   })

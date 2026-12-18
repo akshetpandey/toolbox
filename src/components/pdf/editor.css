@@ -1,0 +1,374 @@
+.studio
+  [data-slot='tool-controls']
+  [data-slot='card-content']:has(.pdf-editor) {
+  max-width: none;
+  padding: 0;
+}
+.pdf-editor {
+  --tool-height: max(22rem, 62dvh);
+  background: var(--desk);
+  font-size: 0.875rem;
+}
+.pdf-editor :is(button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.pdf-tools,
+.pdf-format,
+.page-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem 0.875rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.pdf-tools,
+.pdf-format {
+  min-height: 53px;
+}
+.pdf-format {
+  justify-content: center;
+}
+.pdf-editor:has(.pdf-format) .pdf-tools {
+  display: none;
+}
+.pdf-editor:has(.pdf-format) .pdf-format,
+.pdf-editor:not(:has(.pdf-format)) .pdf-tools {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.studio [data-slot='tool-scroll']:has(.pdf-editor) {
+  scroll-padding-block-start: 3.5rem;
+}
+.pdf-view,
+.pdf-frame {
+  scroll-margin-block-start: 0.5rem;
+}
+.pdf-editor button[aria-pressed='true'] {
+  color: var(--accent-foreground);
+  background: var(--accent);
+}
+.pdf-body {
+  display: grid;
+  grid-template-columns: 13.25rem minmax(0, 1fr);
+}
+.pdf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1rem;
+  border-inline-end: 1px solid var(--border);
+  background: var(--card);
+  font-size: 0.8125rem;
+  min-width: 0;
+  max-height: calc(var(--tool-height) + 6rem);
+  overflow: auto;
+}
+.pdf-panel > * {
+  min-width: 0;
+  flex-shrink: 0;
+}
+.pdf-form label {
+  display: grid;
+  gap: 0.375rem;
+  padding-bottom: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.pdf-form :is(input:not([type='checkbox']), select, textarea) {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+}
+.pdf-panel input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+.page-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.page-strip button {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  cursor: pointer;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.page-strip button[aria-current] {
+  color: var(--primary);
+  font-weight: 600;
+}
+.page-strip button[aria-current] > div {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.pdf-view {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.pdf-scroll {
+  display: flex;
+  align-items: safe center;
+  padding: 1.25rem;
+  min-height: 12rem;
+  height: calc(var(--tool-height) + 2.5rem);
+  overflow: auto;
+  direction: ltr;
+}
+.page-controls {
+  justify-content: center;
+  gap: 0.375rem;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+}
+.pdf-frame {
+  position: relative;
+  flex: none;
+  margin: auto;
+  box-shadow: var(--shadow-raised);
+}
+.pdf-sheet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  container-type: inline-size;
+  background: white;
+  color: #111;
+  color-scheme: light;
+  user-select: none;
+  isolation: isolate;
+  line-height: 1;
+}
+.pdf-sheet[data-tool='text'] {
+  cursor: text;
+}
+.pdf-sheet:is(
+  [data-tool='black'],
+  [data-tool='marker'],
+  [data-tool='highlight'],
+  [data-tool='box'],
+  [data-tool='check']
+) {
+  cursor: crosshair;
+}
+.pdf-widget,
+.pdf-piece {
+  position: absolute;
+}
+.pdf-widget {
+  overflow: hidden;
+}
+.pdf-widget :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  accent-color: #285de2;
+  color: #101828;
+  line-height: 1.2;
+  font-family: Arial, sans-serif;
+}
+.pdf-widget :is(input, textarea, select):not(:disabled) {
+  background-color: #edf3ff;
+  box-shadow: inset 0 0 0 1px #477bf488;
+}
+.pdf-widget :is(input, textarea, select):disabled {
+  background-color: white;
+  opacity: 1;
+}
+.pdf-widget :is(input, textarea, select):focus-visible {
+  outline-offset: -2px;
+}
+.pdf-piece[data-active] {
+  outline: 1.5px solid #285de2;
+  z-index: 5;
+}
+.pdf-piece input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  vertical-align: top;
+  padding: 0;
+  outline: none !important;
+}
+.pdf-grip {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+.pdf-grip::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #285de2;
+  background: white;
+}
+.pdf-grip[data-resize] {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+.signature-choices {
+  display: grid;
+  gap: 0.5rem;
+}
+.signature-choices button {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: white;
+  color: #152846;
+  font-size: 1.5rem;
+  line-height: 1.7;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.signature-choices button:disabled {
+  opacity: 0.55;
+}
+.signature-choices button:enabled:hover {
+  border-color: var(--primary);
+}
+.pdf-editor input[type='color'] {
+  width: 2.5rem;
+  height: 2.5rem;
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .pdf-editor {
+    --tool-height: 54dvh;
+  }
+  .pdf-body {
+    display: flex;
+    flex-direction: column;
+  }
+  .pdf-panel {
+    max-height: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .pdf-panel:has(.page-strip) {
+    display: contents;
+  }
+  .pdf-panel:has(.page-strip) > * {
+    padding: 0.5rem 0.875rem;
+    background: var(--card);
+  }
+  .pdf-panel:has(.page-strip) > :is(button, .page-strip) {
+    order: 1;
+  }
+  .page-strip,
+  .signature-choices {
+    display: flex;
+    grid-column: 1/-1;
+    overflow-x: auto;
+  }
+  .page-strip button {
+    flex: 0 0 4.25rem;
+  }
+  .signature-choices button {
+    flex: 1 0 30%;
+    padding: 0.25rem;
+    font-size: 1.2rem;
+  }
+  .signature-choices svg {
+    display: none;
+  }
+  .pdf-panel:has(.signature-choices) > p {
+    grid-column: 1/-1;
+  }
+  .pdf-scroll {
+    padding: 1rem;
+    height: auto;
+    max-height: calc(var(--tool-height) + 2rem);
+  }
+  .pdf-tools,
+  .pdf-format,
+  .page-controls {
+    padding: 0.25rem;
+    gap: 0;
+  }
+  .pdf-tools button,
+  .pdf-format button,
+  .page-controls button {
+    padding-inline: 0.5rem;
+    min-width: 2.5rem;
+  }
+  .page-controls {
+    gap: 0.125rem;
+  }
+  .page-controls button {
+    width: 2.5rem;
+  }
+  .pdf-tools button:has(span.hidden) {
+    width: 2.75rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .pdf-tools button:has(.tool-label) {
+    width: 2.75rem;
+  }
+  .pdf-tools .tool-label {
+    display: none;
+  }
+  .pdf-tools select.select-field {
+    max-width: 6rem;
+  }
+  .pdf-view {
+    max-width: 100%;
+  }
+  .pdf-tools button,
+  .pdf-format button {
+    width: 2.75rem;
+  }
+  .pdf-tools button:not([aria-label]) {
+    width: auto;
+  }
+  .pdf-panel:has(.signature-choices) {
+    gap: 0.5rem;
+  }
+  .pdf-panel:has(.signature-choices) > label:last-of-type {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .pdf-panel:has(.signature-choices) > button {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
+  .pdf-panel:has(.signature-choices) > p {
+    font-size: 0.75rem;
+  }
+}

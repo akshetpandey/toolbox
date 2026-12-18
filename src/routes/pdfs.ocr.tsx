@@ -45,7 +45,6 @@ function PDFOCRRoute() {
         }
       }}
     >
-      <h2 className="text-lg font-semibold">{t('pdfsOcrFindTextInScans')}</h2>
       <p className="text-sm text-muted-foreground">
         {t('pdfsOcrRecognizesEnglishTextOnScannedPages')}
       </p>

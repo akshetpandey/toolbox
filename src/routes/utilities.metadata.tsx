@@ -4,7 +4,7 @@ import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTran
 import { useFileOperation } from '@/contexts/FileOperation'
 import { createFileRoute } from '@tanstack/react-router'
 import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { useUtilities } from '@/contexts/UtilitiesContext'
 import { useProcessing } from '@/contexts/ProcessingContext'
 import { formatFileSize, stripFileMetadata } from '@/lib/metadata'
@@ -73,6 +73,8 @@ function MetadataExtractionPage() {
     }
   }
 
+  if (!selectedFile) return null
+
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
@@ -81,42 +83,36 @@ function MetadataExtractionPage() {
             <FileText className="size-5 text-primary" />
             {t('utilitiesMetadataFileInformation')}
           </h2>
-          {selectedFile ? (
-            fileMetadata ? (
-              <dl className="grid min-w-0 grid-cols-1 gap-4 text-sm">
-                {[
-                  [t('utilitiesMetadataMIMEType'), fileMetadata.mimeType],
-                  [
-                    t('utilitiesMetadataDescription'),
-                    fileMetadata.description ===
-                    english('metadataUnknownFileType')
-                      ? t('metadataUnknownFileType')
-                      : fileMetadata.description,
-                  ],
-                  [
-                    t('utilitiesMetadataSize'),
-                    formatFileSize(fileMetadata.size, t),
-                  ],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="mt-1 break-words font-medium">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p role="status" className="text-sm text-muted-foreground">
-                {isProcessing
-                  ? t('utilitiesMetadataExtractingMetadata')
-                  : t('utilitiesMetadataFileInformationIsNotAvailableChoose')}
-              </p>
-            )
+          {fileMetadata ? (
+            <dl className="grid min-w-0 grid-cols-1 gap-4 text-sm">
+              {[
+                [t('utilitiesMetadataMIMEType'), fileMetadata.mimeType],
+                [
+                  t('utilitiesMetadataDescription'),
+                  fileMetadata.description ===
+                  english('metadataUnknownFileType')
+                    ? t('metadataUnknownFileType')
+                    : fileMetadata.description,
+                ],
+                [
+                  t('utilitiesMetadataSize'),
+                  formatFileSize(fileMetadata.size, t),
+                ],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="mt-1 break-words font-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              {t('utilitiesMetadataSelectAFileToExtractMetadata')}
+            <p role="status" className="text-sm text-muted-foreground">
+              {isProcessing
+                ? t('utilitiesMetadataExtractingMetadata')
+                : t('utilitiesMetadataFileInformationIsNotAvailableChoose')}
             </p>
           )}
-          {selectedFile && !isImage && (
+          {!isImage && (
             <p className="border-t pt-4 text-sm text-muted-foreground">
               {t('utilitiesMetadataThisFileTypeHasNoImage')}
             </p>
@@ -166,7 +162,7 @@ function MetadataExtractionPage() {
                 {t('utilitiesMetadataCreateACopyWithEmbeddedEXIF')}
               </p>
               {supportsRemoval && (
-                <Button
+                <WorkspaceAction
                   onClick={() => void handleStripMetadata()}
                   disabled={isStrippingMetadata || isProcessing}
                   className="h-auto min-h-11 w-full whitespace-normal sm:w-auto"
@@ -179,7 +175,7 @@ function MetadataExtractionPage() {
                   {isStrippingMetadata
                     ? t('utilitiesMetadataRemovingMetadata')
                     : t('utilitiesMetadataDownloadWithoutMetadata')}
-                </Button>
+                </WorkspaceAction>
               )}
             </div>
             {stripError && (

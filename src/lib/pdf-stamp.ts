@@ -1,84 +1,149 @@
 import { MessageError } from '@/i18n/MessageError'
-import { canvasBlob, loadEditablePDF, savePDF } from './pdf-edit'
+import { loadEditablePDF, savePDF } from './pdf-edit'
+import { displayPosition } from './pdf-editor'
 
-export type PDFStampOptions =
-  | { type: 'signature'; text: string; page: number; side: 'left' | 'right' }
-  | { type: 'watermark'; text: string }
+export interface Point {
+  x: number
+  y: number
+}
+export interface Box extends Point {
+  width: number
+  height: number
+}
+export interface Signature extends Box {
+  id: string
+  page: number
+  png: string
+}
 
-export async function stampPDF(file: Blob, stamp: PDFStampOptions) {
-  const { degrees } = await import('pdf-lib')
-  const document = await loadEditablePDF(file)
-  const text = stamp.text.trim()
-  if (!text) throw new MessageError('pdfStampEnterTheTextToPlaceOn')
-  const signature = stamp.type === 'signature'
-  const canvas = window.document.createElement('canvas')
-  const context = canvas.getContext('2d')
-  if (!context) throw new MessageError('pdfStampTextRenderingIsUnavailable')
-  const font = signature ? 'italic 112px cursive' : 'bold 100px sans-serif'
-  context.font = font
-  const measured = context.measureText(text)
-  canvas.width = Math.ceil(measured.width + 24)
-  canvas.height = 180
-  context.font = font
-  context.textBaseline = 'middle'
-  context.fillStyle = signature ? '#152846' : '#444'
-  context.fillText(text, 12, 90)
-  const image = await document.embedPng(
-    await (await canvasBlob(canvas, 'image/png')).arrayBuffer(),
-  )
+export const defaultWatermark = {
+  text: '',
+  page: 0,
+  color: '#33518c',
+  size: 72,
+  opacity: 28,
+  angle: 30,
+  x: 0.5,
+  y: 0.5,
+}
+export type Watermark = typeof defaultWatermark
+
+// The preview and the export use the very same transparent bitmap, including
+// glyph fallback, ascenders and descenders. Bound allocations for long names.
+export function textImage(text: string, font: string, color: string) {
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new MessageError('pdfStampTextRenderingIsUnavailable')
+  ctx.font = font
+  const metrics = ctx.measureText(text)
+  const left = Math.max(0, metrics.actualBoundingBoxLeft)
+  const right = Math.max(metrics.width, metrics.actualBoundingBoxRight)
+  const top = Math.max(0, metrics.actualBoundingBoxAscent)
+  const w = left + right + 16
+  const h = top + Math.max(0, metrics.actualBoundingBoxDescent) + 16
+  const scale = Math.min(1, 4096 / w, 1024 / h)
+  canvas.width = Math.ceil(w * scale)
+  canvas.height = Math.ceil(h * scale)
+  ctx.scale(scale, scale)
+  ctx.fillStyle = color
+  ctx.font = font
+  ctx.fillText(text, 8 + left, 8 + top)
+  const png = canvas.toDataURL()
   canvas.width = 0
-  const pages = document.getPages()
-  const target = stamp.type === 'signature' ? pages[stamp.page - 1] : undefined
-  if (signature && !target)
-    throw new MessageError('pdfStampChooseAPageInThisPDF')
+  return { png, w, h }
+}
 
-  for (const page of target ? [target] : pages) {
-    const crop = page.getCropBox()
-    const rotation = ((page.getRotation().angle % 360) + 360) % 360
-    const sideways = rotation === 90 || rotation === 270
-    const width = sideways ? crop.height : crop.width
-    const height = sideways ? crop.width : crop.height
-    const size = signature
-      ? image.scaleToFit(Math.min(width * 0.45, 160), height * 0.15)
-      : image.scaleToFit(width * 0.67, height * 0.2)
-    const angle = signature ? 0 : 30
-    const radians = (angle * Math.PI) / 180
-    const margin = Math.min(width, height) * 0.08
-    const left =
-      stamp.type === 'signature'
-        ? stamp.side === 'left'
-          ? margin
-          : width - margin - size.width
-        : (width -
-            Math.cos(radians) * size.width +
-            Math.sin(radians) * size.height) /
-          2
-    const bottom = signature
-      ? margin
-      : (height -
-          Math.sin(radians) * size.width -
-          Math.cos(radians) * size.height) /
-        2
+export function watermarkImage(mark: Watermark) {
+  if (!mark.text.trim()) return null
+  return textImage(mark.text.trim(), 'bold 128px sans-serif', mark.color)
+}
 
-    let x = left
-    let y = bottom
-    if (rotation === 90) {
-      x = crop.width - bottom
-      y = left
-    } else if (rotation === 180) {
-      x = crop.width - left
-      y = crop.height - bottom
-    } else if (rotation === 270) {
-      x = bottom
-      y = crop.height - left
-    }
-    page.drawImage(image, {
-      x: crop.x + x,
-      y: crop.y + y,
-      ...size,
-      rotate: degrees(angle + rotation),
-      opacity: signature ? 1 : 0.28,
-    })
+export function watermarkBox(
+  mark: Watermark,
+  image: { w: number; h: number },
+  width: number,
+  height: number,
+) {
+  const radians = (mark.angle * Math.PI) / 180
+  const sin = Math.abs(Math.sin(radians))
+  const cos = Math.abs(Math.cos(radians))
+  const extentX = image.w * cos + image.h * sin
+  const extentY = image.w * sin + image.h * cos
+  const scale = Math.min(
+    mark.size / 128,
+    (width * 0.96) / extentX,
+    (height * 0.96) / extentY,
+  )
+  const halfX = (extentX * scale) / (2 * width)
+  const halfY = (extentY * scale) / (2 * height)
+  const w = (image.w * scale) / width
+  const h = (image.h * scale) / height
+  return {
+    x: Math.max(halfX, Math.min(1 - halfX, mark.x)) - w / 2,
+    y: Math.max(halfY, Math.min(1 - halfY, mark.y)) - h / 2,
+    width: w,
+    height: h,
   }
-  return savePDF(document)
+}
+
+export async function stampPDF(
+  file: Blob,
+  signatures: Signature[],
+  mark: Watermark,
+  signal: AbortSignal,
+) {
+  const { degrees } = await import('pdf-lib')
+  const pdf = await loadEditablePDF(file)
+  const pages = pdf.getPages()
+  const water = watermarkImage(mark)
+  const overlay = water && (await pdf.embedPng(water.png))
+  if (
+    signatures.some((s) => !pages[s.page - 1]) ||
+    (mark.page && !pages[mark.page - 1])
+  )
+    throw new MessageError('pdfStampChooseAPageInThisPDF')
+  for (const [index, page] of pages.entries()) {
+    signal.throwIfAborted()
+    const crop = page.getCropBox()
+    const sideways = page.getRotation().angle % 180 !== 0
+    const w = sideways ? crop.height : crop.width
+    const h = sideways ? crop.width : crop.height
+    function draw(
+      image: import('pdf-lib').PDFImage,
+      box: Box,
+      angle = 0,
+      opacity = 1,
+    ) {
+      const width = box.width * w
+      const height = box.height * h
+      const radians = (angle * Math.PI) / 180
+      // Convert top-left, center-rotated UI bounds to the PDF's lower-left pivot.
+      const left =
+        box.x * w +
+        (width * (1 - Math.cos(radians)) + height * Math.sin(radians)) / 2
+      const bottom =
+        (1 - box.y) * h -
+        (height * (1 + Math.cos(radians)) + width * Math.sin(radians)) / 2
+      const { x, y, rotation } = displayPosition(page, left, bottom)
+      page.drawImage(image, {
+        x,
+        y,
+        width,
+        height,
+        rotate: degrees(rotation + angle),
+        opacity,
+      })
+    }
+    for (const signature of signatures)
+      if (signature.page === index + 1)
+        draw(await pdf.embedPng(signature.png), signature)
+    if (overlay && water && (!mark.page || mark.page === index + 1))
+      draw(
+        overlay,
+        watermarkBox(mark, water, w, h),
+        mark.angle,
+        mark.opacity / 100,
+      )
+  }
+  return savePDF(pdf)
 }

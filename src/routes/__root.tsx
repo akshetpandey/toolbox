@@ -90,7 +90,7 @@ function RootDocument() {
           <main
             id="main-content"
             tabIndex={-1}
-            className="min-w-0 flex-1 overflow-hidden pt-14 outline-none xl:pt-0"
+            className="min-w-0 flex-1 overflow-hidden pt-14 outline-none lg:pt-0"
           >
             <Outlet />
           </main>

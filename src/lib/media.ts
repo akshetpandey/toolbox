@@ -97,10 +97,10 @@ function primaryVideo(info: MediaInfo) {
   )
 }
 
-async function withMediaFiles(
+async function withMediaFiles<T>(
   files: readonly File[],
   signal: AbortSignal,
-  run: (ffmpeg: FFmpeg, inputs: string[]) => Promise<Blob>,
+  run: (ffmpeg: FFmpeg, inputs: string[]) => Promise<T>,
 ) {
   const { FFmpeg } = await import('@ffmpeg/ffmpeg')
   signal.throwIfAborted()
@@ -131,6 +131,43 @@ async function withMediaFiles(
     signal.removeEventListener('abort', stop)
     ffmpeg.terminate()
   }
+}
+
+// Only called when the browser cannot play the original container.
+export async function previewFrames(
+  file: File,
+  start: number,
+  end: number,
+  signal: AbortSignal,
+) {
+  const native = await runMediaJob({ kind: 'frames', file, start, end }, signal)
+  if (native) return native
+  signal.throwIfAborted()
+  return withMediaFiles([file], signal, async (ffmpeg, [input]) => {
+    const frames: Blob[] = []
+    for (const time of [start, Math.max(start, end - 0.1)]) {
+      const path = 'frame' + frames.length + '.jpg'
+      await execute(
+        ffmpeg,
+        [
+          '-ss',
+          String(time),
+          '-i',
+          input,
+          '-map',
+          '0:V:0',
+          '-frames:v',
+          '1',
+          '-vf',
+          'scale=384:216:force_original_aspect_ratio=decrease',
+          path,
+        ],
+        signal,
+      )
+      frames.push(asBlob(await readOutput(ffmpeg, path, signal), 'image/jpeg'))
+    }
+    return frames
+  })
 }
 
 export async function convertAudio(

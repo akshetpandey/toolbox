@@ -15,12 +15,24 @@ const settings: QRSettings = {
   security: 'WPA',
   hidden: false,
   format: 'png',
+  errorCorrectionLevel: 'M',
+  showCaption: false,
 }
 
-test.each(['png', 'svg'] as const)(
-  'downloads a decodable %s QR code with the exact Unicode payload',
-  async (format) => {
-    const blob = await generateQRCode({ ...settings, format })
+test.each([
+  ['png', false, 'M'],
+  ['svg', false, 'M'],
+  ['png', true, 'H'],
+  ['svg', true, 'Q'],
+] as const)(
+  'downloads a decodable %s QR code with caption %s at level %s',
+  async (format, showCaption, errorCorrectionLevel) => {
+    const blob = await generateQRCode({
+      ...settings,
+      format,
+      showCaption,
+      errorCorrectionLevel,
+    })
     const url = URL.createObjectURL(blob)
     try {
       const image = new Image()
@@ -38,12 +50,75 @@ test.each(['png', 'svg'] as const)(
       )
       expect(decoded?.data).toBe(settings.content)
       expect(canvas.width).toBe(1024)
+      if (showCaption) {
+        expect(canvas.height).toBeGreaterThan(1024)
+        const pixels = context.getImageData(
+          0,
+          1024,
+          1024,
+          canvas.height - 1024,
+        ).data
+        // Check the actual ink height in both formats, independent of padding.
+        const ink = (channel: number, i: number) => i % 4 === 0 && channel < 100
+        const first = Math.floor(pixels.findIndex(ink) / (4 * canvas.width))
+        const last = Math.floor(pixels.findLastIndex(ink) / (4 * canvas.width))
+        expect(first).toBeGreaterThan(0)
+        expect(last - first + 1).toBeGreaterThanOrEqual(40)
+        expect(last).toBeLessThan(canvas.height - 1024 - 1)
+      } else expect(canvas.height).toBe(1024)
       canvas.width = 0
     } finally {
       URL.revokeObjectURL(url)
     }
   },
 )
+
+test('Wi-Fi captions are optional, literal and omit the password on open networks', async () => {
+  const wifi = {
+    ...settings,
+    format: 'svg' as const,
+    type: 'wifi' as const,
+    ssid: 'Cafe & tea',
+    password: '</text><script/>secret',
+  }
+  const svg = async (options: QRSettings) =>
+    new DOMParser().parseFromString(
+      await (await generateQRCode(options)).text(),
+      'image/svg+xml',
+    )
+  expect((await svg(wifi)).querySelector('text')).toBeNull()
+  const labeled = await svg({ ...wifi, showCaption: true })
+  expect(labeled.querySelector('script, parsererror')).toBeNull()
+  const [ssid, ...password] = Array.from(
+    labeled.querySelectorAll('text'),
+    (node) => node.textContent,
+  )
+  expect(ssid).toBe('SSID: Cafe & tea')
+  expect(password.join('')).toBe('Password: ' + wifi.password)
+  const open = await svg({ ...wifi, showCaption: true, security: 'nopass' })
+  expect(open.documentElement.textContent).toBe('SSID: Cafe & tea')
+})
+
+test('changing correction level changes the encoded symbol and long URL captions wrap', async () => {
+  const url = {
+    ...settings,
+    format: 'svg' as const,
+    type: 'url' as const,
+    content: 'https://example.com/' + 'x'.repeat(90),
+    showCaption: true,
+  }
+  const low = await generateQRCode({ ...url, errorCorrectionLevel: 'L' })
+  const high = await generateQRCode({ ...url, errorCorrectionLevel: 'H' })
+  const parse = async (blob: Blob) =>
+    new DOMParser().parseFromString(await blob.text(), 'image/svg+xml')
+  const a = await parse(low),
+    b = await parse(high)
+  expect(a.querySelector('svg svg')?.getAttribute('viewBox')).not.toBe(
+    b.querySelector('svg svg')?.getAttribute('viewBox'),
+  )
+  expect(a.querySelectorAll('text').length).toBeGreaterThan(1)
+  expect(a.documentElement.textContent).toBe(url.content)
+})
 
 test('encodes Wi-Fi delimiters literally and rejects invalid website addresses', async () => {
   expect(

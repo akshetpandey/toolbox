@@ -1,3 +1,4 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { message, renderMessage, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -6,7 +7,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
 import { ResultCard, useToolResult } from '@/components/ResultCard'
 import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Loader2 } from 'lucide-react'
@@ -293,7 +293,7 @@ function CompressPage() {
             </p>
           )}
           <div className="flex justify-end">
-            <Button
+            <WorkspaceAction
               onClick={() => void compressImage()}
               disabled={
                 isProcessing ||
@@ -306,7 +306,7 @@ function CompressPage() {
                 <Loader2 className="h-4 w-4 animate-spin mr-2" />
               ) : null}
               {t('imagesCompressCompressDownload')}
-            </Button>
+            </WorkspaceAction>
           </div>
         </CardContent>
       </Card>

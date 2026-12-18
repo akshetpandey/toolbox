@@ -1,3 +1,4 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { message, renderMessage } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -44,7 +45,7 @@ export function PDFAction({
   children,
 }: {
   file: File | undefined
-  sourceKey: string
+  sourceKey: unknown
   name: string
   label: string
   status?: MessageText
@@ -104,7 +105,11 @@ export function PDFAction({
     <>
       <Card>
         <CardContent className="space-y-4 p-4 sm:p-6">
-          <fieldset className="min-w-0 space-y-4" disabled={isProcessing}>
+          <fieldset
+            className="min-w-0 space-y-4"
+            inert={isProcessing}
+            disabled={isProcessing}
+          >
             {children}
           </fieldset>
           {error && (
@@ -112,8 +117,8 @@ export function PDFAction({
               {renderMessage(t, error)}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button
+          <div className="flex flex-wrap gap-2 empty:hidden">
+            <WorkspaceAction
               className="w-full sm:w-auto"
               disabled={!file || disabled || isProcessing}
               onClick={() => void process()}
@@ -122,7 +127,7 @@ export function PDFAction({
                 <Loader2 aria-hidden="true" className="size-4 animate-spin" />
               )}
               {label}
-            </Button>
+            </WorkspaceAction>
             {progress && (
               <Button
                 variant="outline"

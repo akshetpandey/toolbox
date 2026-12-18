@@ -1,3 +1,4 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { MessageError, messageFromError } from '@/i18n/MessageError'
@@ -105,15 +106,7 @@ function PDFMergeRoute() {
     <div className="space-y-4">
       <Card>
         <CardContent className="space-y-5 p-4 sm:p-6">
-          <div className="space-y-2">
-            <h2 className="text-lg font-semibold">
-              {t('pdfsMergeCombineYourDocuments')}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {t('pdfsMergeFilesAreCombinedInTheOrder')}
-            </p>
-          </div>
-          {selectedFiles.length > 0 ? (
+          {selectedFiles.length > 0 && (
             <div className="rounded-lg bg-muted/40 p-4">
               <p className="font-medium">
                 {t('pdfsMergePDFCount', {}, selectedFiles.length)}
@@ -125,10 +118,6 @@ function PDFMergeRoute() {
                   : t('pdfsMergeReadingPDFPageCounts')}
               </p>
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t('pdfsMergeChooseAtLeastTwoPDFFiles')}
-            </p>
           )}
           {invalidPDF && (
             <p role="alert" className="text-sm text-destructive">
@@ -154,7 +143,7 @@ function PDFMergeRoute() {
               </Button>
             </div>
           )}
-          <Button
+          <WorkspaceAction
             className="w-full sm:w-auto"
             onClick={() => void handleMergePDFs()}
             disabled={isProcessing || selectedFiles.length < 2 || !pagesReady}
@@ -169,7 +158,7 @@ function PDFMergeRoute() {
               : selectedFiles.length < 2
                 ? t('toolsPdfMergeName')
                 : t('pdfsMergeMergePDFs', { value: selectedFiles.length })}
-          </Button>
+          </WorkspaceAction>
           {progress && (
             <p role="status" className="text-sm text-muted-foreground">
               {renderMessage(t, progress)}

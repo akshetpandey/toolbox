@@ -12,7 +12,7 @@ import {
 import { compressPDF } from '../pdf-compress'
 import { exportPDFImages, openBrowserPDF, renderPDFPage } from '../pdf-render'
 import { makeSearchablePDF, redactPDF } from '../pdf-privacy'
-import { stampPDF } from '../pdf-stamp'
+import { stampPDF, defaultWatermark, textImage } from '../pdf-stamp'
 
 const signal = new AbortController().signal
 
@@ -144,6 +144,58 @@ describe('browser-only PDF tools', () => {
     }
   })
 
+  test('marker strokes erase pixels on a rotated sheet and discard text', async () => {
+    const original = await sample()
+    const marked = await redactPDF(
+      original,
+      [
+        {
+          page: 1,
+          points: [
+            { x: 0.1, y: 0.25 },
+            { x: 0.8, y: 0.25 },
+            { x: 0.8, y: 0.8 },
+          ],
+          thickness: 0.09,
+        },
+      ],
+      signal,
+      () => undefined,
+    )
+    const rotated = await organizePDF(marked, [
+      { index: 1, rotation: 0 },
+      { index: 0, rotation: 90 },
+    ])
+    expect(await renderedText(rotated, 2)).toBe('')
+    const pdf = await openBrowserPDF(rotated)
+    try {
+      const { canvas } = await renderPDFPage(await pdf.getPage(2), 1)
+      expect([canvas.width, canvas.height]).toEqual([200, 300])
+      const pixel = (x: number, y: number) =>
+        Array.from(canvas.getContext('2d')!.getImageData(x, y, 1, 1).data)
+      expect(pixel(150, 75)).toEqual([0, 0, 0, 255])
+      expect(pixel(70, 240)).toEqual([0, 0, 0, 255])
+      expect(pixel(70, 100)).toEqual([255, 255, 255, 255])
+    } finally {
+      await pdf.loadingTask.destroy()
+    }
+  })
+  test('reordering all pages preserves the interactive form and its values', async () => {
+    const doc = await PDFDocument.create()
+    const page = doc.addPage([220, 300])
+    doc.addPage([300, 240])
+    const field = doc.getForm().createTextField('First name')
+    field.setText('Sam')
+    field.addToPage(page, { width: 80, height: 20, x: 30, y: 40 })
+    const output = await organizePDF(await savePDF(doc), [
+      { index: 1, rotation: 0 },
+      { index: 0, rotation: 0 },
+    ])
+    const reordered = await PDFDocument.load(await output.arrayBuffer())
+    expect(reordered.getPage(1).getWidth()).toBe(220)
+    expect(reordered.getForm().getTextField('First name').getText()).toBe('Sam')
+    expect(reordered.getPage(1).node.Annots()?.size()).toBe(1)
+  })
   test('uses same-origin OCR engines to add searchable text to a scan', async () => {
     const canvas = document.createElement('canvas')
     canvas.width = 640
@@ -242,16 +294,29 @@ describe('browser-only PDF tools', () => {
 
   test('adds stamps while keeping the original text selectable', async () => {
     const original = await sample()
-    const signed = await stampPDF(original, {
-      type: 'signature',
-      text: 'Ada Example',
-      page: 2,
-      side: 'right',
-    })
-    const watermarked = await stampPDF(signed, {
-      type: 'watermark',
-      text: 'Draft',
-    })
+    const image = textImage('Ada Example', 'italic 112px cursive', '#111')
+    const signed = await stampPDF(
+      original,
+      [
+        {
+          id: 'a',
+          page: 2,
+          x: 0.55,
+          y: 0.8,
+          width: 0.36,
+          height: 0.1,
+          png: image.png,
+        },
+      ],
+      defaultWatermark,
+      signal,
+    )
+    const watermarked = await stampPDF(
+      signed,
+      [],
+      { ...defaultWatermark, text: 'Draft' },
+      signal,
+    )
     expect(await renderedText(watermarked)).toBe('Confidential text')
     expect(await renderedText(watermarked, 2)).toBe('Second page')
   })

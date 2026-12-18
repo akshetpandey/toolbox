@@ -97,16 +97,13 @@ export function ResultCard({
             aria-hidden="true"
             className="mt-0.5 size-5 shrink-0 text-success"
           />
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold">
-              {t('resultCardYourFileIsReady')}
-            </h2>
-            {autoDownloaded && (
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {t('resultCardDownloadStarted')}
-              </p>
+          <h2 className="min-w-0 text-base font-semibold">
+            {t(
+              autoDownloaded
+                ? 'resultCardDownloadStarted'
+                : 'resultCardYourFileIsReady',
             )}
-          </div>
+          </h2>
         </div>
         <div className="space-y-4 px-4 pt-4 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">

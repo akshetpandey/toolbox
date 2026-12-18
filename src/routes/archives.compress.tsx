@@ -1,3 +1,4 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import type { MessageText } from '@/i18n/messages'
 import { message, renderMessage } from '@/i18n/messages'
 import { messageFromError } from '@/i18n/MessageError'
@@ -8,13 +9,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { ChoiceCards } from '@/components/ui/choice-cards'
 import { ResultCard } from '@/components/ResultCard'
 import { Loader2, Package } from 'lucide-react'
 import { useProcessing } from '@/contexts/ProcessingContext'
@@ -94,6 +89,7 @@ function CompressPage() {
       <Card>
         <CardContent className="p-4 sm:p-6">
           <form
+            id="create-archive"
             aria-label={t('archivesCompressCreateArchive')}
             className="space-y-5"
             onSubmit={(event) => {
@@ -101,18 +97,7 @@ function CompressPage() {
               void handleCompress()
             }}
           >
-            <div className="space-y-2">
-              <h2 className="text-lg font-semibold">
-                {t('archivesCompressPackFilesIntoOneArchive')}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {t('archivesCompressZIPWorksWithMostDevicesChoose')}
-              </p>
-            </div>
-            <fieldset
-              disabled={isProcessing}
-              className="grid min-w-0 gap-4 sm:grid-cols-2"
-            >
+            <fieldset disabled={isProcessing} className="grid min-w-0 gap-4">
               <div className="min-w-0 space-y-2">
                 <Label htmlFor="archive-name">
                   {t('archivesCompressArchiveName')}
@@ -126,36 +111,28 @@ function CompressPage() {
                   aria-describedby="archive-output"
                 />
               </div>
-              <div className="min-w-0 space-y-2">
-                <Label htmlFor="compression-format">
-                  {t('archivesCompressArchiveFormat')}
-                </Label>
-                <Select
-                  value={compressionFormat}
-                  onValueChange={(value) =>
-                    setCompressionFormat(value as CompressionFormat)
-                  }
-                  disabled={isProcessing}
-                >
-                  <SelectTrigger id="compression-format" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="zip">
-                      {t('archivesCompressZIPWidelySupported')}
-                    </SelectItem>
-                    <SelectItem value="7z">
-                      {t('archivesCompress7ZSmallerArchives')}
-                    </SelectItem>
-                    <SelectItem value="tar">
-                      {t('archivesCompressTARBundleFiles')}
-                    </SelectItem>
-                    <SelectItem value="gzip">
-                      {t('archivesCompressTARGZCompressedBundle')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <ChoiceCards<CompressionFormat>
+                legend={t('archivesCompressArchiveFormat')}
+                value={compressionFormat}
+                disabled={isProcessing}
+                columns={4}
+                onChange={setCompressionFormat}
+                options={[
+                  {
+                    value: 'zip',
+                    label: t('archivesCompressZIPWidelySupported'),
+                  },
+                  {
+                    value: '7z',
+                    label: t('archivesCompress7ZSmallerArchives'),
+                  },
+                  { value: 'tar', label: t('archivesCompressTARBundleFiles') },
+                  {
+                    value: 'gzip',
+                    label: t('archivesCompressTARGZCompressedBundle'),
+                  },
+                ]}
+              />
             </fieldset>
             <div className="space-y-1 rounded-lg bg-muted/40 p-4 text-sm">
               <p className="font-medium">
@@ -201,8 +178,9 @@ function CompressPage() {
                 </details>
               </div>
             )}
-            <Button
+            <WorkspaceAction
               type="submit"
+              form="create-archive"
               className="w-full sm:w-auto"
               disabled={
                 !selectedFiles.length ||
@@ -221,7 +199,7 @@ function CompressPage() {
                 : t('archivesCompressCreateArchiveText', {
                     extension: extension.toUpperCase(),
                   })}
-            </Button>
+            </WorkspaceAction>
             {isInitializing && (
               <p role="status" className="text-sm text-muted-foreground">
                 {t('archivesCompressPreparingArchiveTools')}

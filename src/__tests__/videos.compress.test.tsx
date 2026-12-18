@@ -214,7 +214,7 @@ test('errors show a recoverable message and do not download a file', async () =>
   expect(screen.getByText('Encoder failed')).toBeTruthy()
 })
 
-test('short clips start valid and every quick selection stays within their duration', () => {
+test('short clips start with the full range and no quick selections', () => {
   context(3.25)
   render(<VideoTrim />)
   expect(screen.getByLabelText<HTMLInputElement>('Start (seconds)').value).toBe(
@@ -224,21 +224,13 @@ test('short clips start valid and every quick selection stays within their durat
     '3.25',
   )
   expect(screen.queryByRole('alert')).toBeNull()
-  for (const name of [
-    'First 30 s',
-    'First minute',
-    'Last 30 s',
-    'Entire video',
-  ]) {
-    fireEvent.click(screen.getByRole<HTMLButtonElement>('button', { name }))
-    expect(screen.getByLabelText<HTMLInputElement>('End (seconds)').value).toBe(
-      '3.25',
-    )
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Create clip' })
-        .disabled,
-    ).toBe(false)
-  }
+  expect(screen.queryByText('Quick selections')).toBeNull()
+  expect(screen.getAllByRole('slider')).toHaveLength(2)
+  expect(screen.getByLabelText('Source video preview').tagName).toBe('VIDEO')
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Create clip' })
+      .disabled,
+  ).toBe(false)
 })
 
 test('switching to a shorter video resets a stale trim range before validation', () => {
@@ -288,9 +280,7 @@ test('timeline controls set a precise range and its result can be downloaded aga
 test('changing format selects compatible codecs and retains a conversion result', async () => {
   const { processor } = context()
   render(<VideoConvert />)
-  fireEvent.change(screen.getByLabelText('Output format'), {
-    target: { value: 'webm' },
-  })
+  fireEvent.click(screen.getByRole('radio', { name: /^webm/i }))
   fireEvent.click(
     screen.getByRole<HTMLButtonElement>('button', { name: 'Convert to WEBM' }),
   )
@@ -314,7 +304,10 @@ test('changing format selects compatible codecs and retains a conversion result'
 test('audio extraction offers supported formats and a persistent result', async () => {
   const { processor } = context()
   render(<VideoExtract />)
-  expect(screen.queryByRole('option', { name: /FLAC/ })).toBeNull()
+  expect(screen.getAllByRole('radio')).toHaveLength(3)
+  expect(
+    screen.getByRole<HTMLInputElement>('radio', { name: 'MP3' }).checked,
+  ).toBe(true)
   fireEvent.click(
     screen.getByRole<HTMLButtonElement>('button', { name: 'Extract audio' }),
   )
@@ -442,9 +435,7 @@ test('source replacement invalidates an outstanding encoding result', async () =
 test('animation exports live in Convert and expose frame rate and looping instead of codecs', async () => {
   const { processor } = context()
   const view = render(<VideoConvert />)
-  fireEvent.change(screen.getByLabelText('Output format'), {
-    target: { value: 'apng' },
-  })
+  fireEvent.click(screen.getByRole('radio', { name: /^apng/i }))
   expect(screen.queryByLabelText('Video codec')).toBeNull()
   expect(screen.queryByLabelText('Audio codec')).toBeNull()
   fireEvent.change(screen.getByLabelText('Frame rate (fps)'), {
@@ -463,9 +454,7 @@ test('animation exports live in Convert and expose frame rate and looping instea
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Download again' })).toBeTruthy(),
   )
-  fireEvent.change(screen.getByLabelText('Output format'), {
-    target: { value: 'gif' },
-  })
+  fireEvent.click(screen.getByRole('radio', { name: /^gif/i }))
   expect(screen.queryByRole('button', { name: 'Download again' })).toBeNull()
   view.unmount()
   render(<VideoTrim />)

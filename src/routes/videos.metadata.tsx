@@ -1,8 +1,8 @@
+import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { message, imageDimensions } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
 import { createFileRoute } from '@tanstack/react-router'
 import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ResultCard } from '@/components/ResultCard'
 import { useVideoAction, VideoActionStatus } from '@/lib/videoToolsUtils'
@@ -36,20 +36,7 @@ function VideoMetadataComponent() {
       ],
     }))
 
-  if (!selectedFile) {
-    return (
-      <Card>
-        <CardContent className="space-y-3 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold">
-            {t('videosMetadataVideoInformation')}
-          </h2>
-          <div className="text-sm text-muted-foreground">
-            {t('videosMetadataPleaseSelectAVideoFileTo')}
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
+  if (!selectedFile) return null
 
   const fileMetadata = metadata[selectedFile.name]
 
@@ -82,9 +69,6 @@ function VideoMetadataComponent() {
             <h2 className="text-lg font-semibold">
               {t('videosMetadataVideoInformation')}
             </h2>
-            <p className="text-sm text-muted-foreground">
-              {t('videosMetadataViewTheVideoSTechnicalDetailsOr')}
-            </p>
             {/* Format Information */}
             <div>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -92,7 +76,7 @@ function VideoMetadataComponent() {
                   <Info className="h-5 w-5 text-blue-500" />
                   {t('videosMetadataFormatInformation')}
                 </h3>
-                <Button
+                <WorkspaceAction
                   onClick={() => void handleStripMetadata()}
                   disabled={action.busy}
                   variant="outline"
@@ -107,7 +91,7 @@ function VideoMetadataComponent() {
                   {isStrippingMetadata
                     ? t('videosMetadataRemovingMetadataText')
                     : t('videosMetadataRemoveMetadata')}
-                </Button>
+                </WorkspaceAction>
               </div>
               <div className="border-t border-border py-4 flex flex-col gap-2">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
