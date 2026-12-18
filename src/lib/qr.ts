@@ -32,8 +32,10 @@ export function qrPayload(settings: QRSettings) {
 }
 
 const width = 1024
-const lineHeight = 46
-const font = '34px sans-serif'
+const fontSize = 56
+const lineHeight = 76
+const font = `${fontSize}px sans-serif`
+const captionBaseline = (index: number) => width + fontSize + index * lineHeight
 
 function captionLines(settings: QRSettings, payload: string) {
   if (!settings.showCaption) return []
@@ -85,7 +87,7 @@ function captionedSVG(code: string, lines: string[], height: number) {
   lines.forEach((line, index) => {
     const text = document.createElementNS(ns, 'text')
     text.setAttribute('x', String(width / 2))
-    text.setAttribute('y', String(width + 34 + lineHeight * index))
+    text.setAttribute('y', String(captionBaseline(index)))
     text.setAttribute('text-anchor', 'middle')
     text.setAttribute(
       'style',
@@ -128,7 +130,7 @@ export async function generateQRCode(settings: QRSettings): Promise<Blob> {
         ctx.textAlign = 'center'
         ctx.font = font
         lines.forEach((line, index) =>
-          ctx.fillText(line, width / 2, width + 34 + index * lineHeight),
+          ctx.fillText(line, width / 2, captionBaseline(index)),
         )
       }
       return await new Promise<Blob>((resolve, reject) => {

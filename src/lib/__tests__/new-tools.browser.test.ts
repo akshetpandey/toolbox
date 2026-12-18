@@ -58,9 +58,13 @@ test.each([
           1024,
           canvas.height - 1024,
         ).data
-        expect(pixels.some((channel, i) => i % 4 === 0 && channel < 100)).toBe(
-          true,
-        )
+        // Check the actual ink height in both formats, independent of padding.
+        const ink = (channel: number, i: number) => i % 4 === 0 && channel < 100
+        const first = Math.floor(pixels.findIndex(ink) / (4 * canvas.width))
+        const last = Math.floor(pixels.findLastIndex(ink) / (4 * canvas.width))
+        expect(first).toBeGreaterThan(0)
+        expect(last - first + 1).toBeGreaterThanOrEqual(40)
+        expect(last).toBeLessThan(canvas.height - 1024 - 1)
       } else expect(canvas.height).toBe(1024)
       canvas.width = 0
     } finally {
@@ -85,9 +89,12 @@ test('Wi-Fi captions are optional, literal and omit the password on open network
   expect((await svg(wifi)).querySelector('text')).toBeNull()
   const labeled = await svg({ ...wifi, showCaption: true })
   expect(labeled.querySelector('script, parsererror')).toBeNull()
-  expect(
-    Array.from(labeled.querySelectorAll('text'), (node) => node.textContent),
-  ).toEqual(['SSID: Cafe & tea', 'Password: ' + wifi.password])
+  const [ssid, ...password] = Array.from(
+    labeled.querySelectorAll('text'),
+    (node) => node.textContent,
+  )
+  expect(ssid).toBe('SSID: Cafe & tea')
+  expect(password.join('')).toBe('Password: ' + wifi.password)
   const open = await svg({ ...wifi, showCaption: true, security: 'nopass' })
   expect(open.documentElement.textContent).toBe('SSID: Cafe & tea')
 })
