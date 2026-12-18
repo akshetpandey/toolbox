@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { ImageFormatChoices } from '@/components/ImageFormatChoices'
 import { ChoiceCards } from '@/components/ui/choice-cards'
@@ -153,9 +154,11 @@ function BatchImages() {
         ],
       })
       downloadBlob(blob, filename)
-    } catch {
-      if (operation.isCurrent())
+    } catch (cause) {
+      if (operation.isCurrent()) {
+        reportToolError(cause)
         setError(message('imagesBatchTheZIPCouldNotBeCreated'))
+      }
     } finally {
       if (operation.isCurrent()) setProgress('')
       operation.finish()

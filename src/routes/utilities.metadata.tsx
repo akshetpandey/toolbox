@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { renderMessage, english, message } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -64,8 +65,9 @@ function MetadataExtractionPage() {
         ],
       })
       downloadBlob(blob, filename)
-    } catch {
+    } catch (cause) {
       if (!operation.isCurrent()) return
+      reportToolError(cause)
       setStripError(message('utilitiesMetadataMetadataCouldNotBeRemovedNo'))
     } finally {
       if (operation.isCurrent()) setIsStrippingMetadata(false)

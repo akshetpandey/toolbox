@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import type { MessageText } from '@/i18n/messages'
 import { messageFromError } from '@/i18n/MessageError'
 import { message, renderMessage } from '@/i18n/messages'
@@ -138,13 +139,15 @@ export function ArchiveToolsProvider({ children }: { children: ReactNode }) {
       })
       .catch((error: unknown) => {
         initialization.current = null
-        if (mounted.current)
+        if (mounted.current) {
+          reportToolError(error)
           setInitializationError(
             messageFromError(
               error,
               message('archiveToolsContextArchiveToolsCouldNotBeLoaded'),
             ),
           )
+        }
       })
       .finally(() => {
         if (mounted.current) setIsInitializing(false)

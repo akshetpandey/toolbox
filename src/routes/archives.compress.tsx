@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import type { MessageText } from '@/i18n/messages'
 import { message, renderMessage } from '@/i18n/messages'
@@ -70,13 +71,15 @@ function CompressPage() {
     try {
       await compressFiles()
     } catch (cause) {
-      if (operation.current === request)
+      if (operation.current === request) {
+        reportToolError(cause)
         setError(
           messageFromError(
             cause,
             message('archivesCompressArchiveCreationFailed'),
           ),
         )
+      }
     } finally {
       if (operation.current === request) {
         busy.current = false

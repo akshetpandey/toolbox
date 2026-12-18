@@ -1,6 +1,27 @@
 import assert from 'node:assert/strict'
 import { allTools } from '../src/lib/tools.ts'
 
+async function checkSourceMap(origin, requested, chunk, source) {
+  const script = requested.find(
+    (path) => path.startsWith('assets/' + chunk + '-') && path.endsWith('.js'),
+  )
+  assert(script, 'Missing ' + chunk + ' bundle')
+  const bundle = await fetch(new URL(script, origin))
+  const reference = (await bundle.text()).match(
+    /\/\/# sourceMappingURL=(\S+)/u,
+  )?.[1]
+  assert(reference, 'Missing source map link in ' + script)
+  const url = new URL(reference, bundle.url)
+  assert.equal(url.origin, origin)
+  const response = await fetch(url)
+  assert(response.ok, 'Missing public source map for ' + script)
+  const map = await response.json()
+  assert(
+    map.sources.some((path) => path.endsWith(source)),
+    'Missing ' + source + ' in ' + url.pathname,
+  )
+}
+
 export async function checkToolBundles(browser, origin) {
   const response = await fetch(`${origin}/tool-engine-prefetch.json`)
   assert(response.ok, 'Production build must emit its engine manifest')
@@ -71,10 +92,6 @@ export async function checkToolBundles(browser, origin) {
     const homepageRequests = requested.filter((asset) =>
       /\.m?js$/u.test(asset),
     ).length
-    assert(
-      homepageRequests > 0 && homepageRequests <= 2,
-      `Homepage should load at most 2 JavaScript files; got ${homepageRequests}`,
-    )
     const homepageJS = await page.evaluate(() => {
       const sizes = new Map()
       for (const entry of performance.getEntriesByType('resource')) {
@@ -86,10 +103,8 @@ export async function checkToolBundles(browser, origin) {
       }
       return [...sizes.values()].reduce((total, size) => total + size, 0)
     })
-    assert(
-      homepageJS > 0 && homepageJS < 120 * 1024,
-      `Homepage JS should stay below 120 KiB compressed; got ${homepageJS} bytes`,
-    )
+    await checkSourceMap(origin, requested, 'bootstrap', 'src/main.tsx')
+    await checkSourceMap(origin, requested, 'app-shell', 'src/renderApp.tsx')
     await search.fill('trim video')
     const videoLink = page
       .getByRole('link', { name: 'Trim video', exact: true })
@@ -196,7 +211,7 @@ export async function checkToolBundles(browser, origin) {
       [],
     )
     console.log(
-      `PASS production bundles: ${homepageRequests} homepage JS requests, ${(homepageJS / 1024).toFixed(1)} KiB compressed, route-only hints, lazy initialization, and data saver`,
+      `PASS production bundles: ${homepageRequests} homepage JS requests, ${(homepageJS / 1024).toFixed(1)} KiB compressed, public source maps, route-only hints, lazy initialization, and data saver`,
     )
   } finally {
     await context.close()

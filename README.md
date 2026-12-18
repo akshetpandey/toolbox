@@ -32,6 +32,27 @@ Files, edits, and results stay in browser memory as you move between tools.
 Refreshing or closing the page clears that workspace; download any results you
 want to keep.
 
+### Diagnostics and file privacy
+
+On `https://toolbox.computer`, Sentry starts before React so it can report
+startup failures. The production site enables IP address inference, session
+tracking, console logging, and performance tracing for all page loads and
+navigations. It samples 10% of sessions for replay and buffers the rest locally
+for replay if an error occurs.
+
+The client filters each report before sending it. Errors include a category,
+known tool route, release, and locations in the app's JavaScript bundles.
+Errors, page traces, and replay metadata include page query parameters.
+Sentry filters values for sensitive keys such as `token` and `password`.
+Page URLs omit fragments, and route names omit query strings.
+Console logs retain severity and a subsystem label. Replays show layout and
+interactions with text and inputs masked and file previews and media blocked.
+Raw error messages, console arguments, filenames, file contents, metadata,
+request bodies, and attachments are excluded.
+
+Development, local previews, and self-hosted copies do not send diagnostics
+to the Toolbox project.
+
 ## Getting started
 
 Use pnpm and Node.js 22.23.0+, 24.22.0+, or 26.12.0+ within the supported ranges in
@@ -114,7 +135,8 @@ src/
 ├── hooks/           # Session workspaces, engine loading, and prefetching
 ├── lib/             # File processing, tool catalog, and shared utilities
 ├── routes/          # Homepage, category layouts, and individual tool pages
-├── main.tsx         # Browser entry point
+├── main.tsx         # Browser startup and error reporting
+├── renderApp.tsx    # React hydration and client rendering
 └── worker.ts        # Static asset serving, redirects, and WASM response headers
 scripts/             # WASM compression, bundle checks, and workflow tests
 public/              # Static assets, models, and security headers
@@ -173,6 +195,11 @@ pnpm exec cf deploy --prebuilt --mode production --dry-run
 For an interactive deployment, sign in with `pnpm exec cf auth login` first.
 In CI, configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 `pnpm run deploy` runs `cf deploy`, which builds and deploys the project.
+
+Production builds publish client source maps alongside the JavaScript bundles
+for debugging in browser DevTools. To also upload them to Sentry, set
+`SENTRY_AUTH_TOKEN` in the build environment. Keep this secret out of `VITE_*`
+variables and client code. The browser uses only the public project DSN.
 
 ## License
 

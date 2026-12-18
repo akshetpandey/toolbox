@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { imageDimensions, message, renderMessage } from '@/i18n/messages'
 import type { LocalizedMessage } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -580,6 +581,7 @@ export function useVideoAction(
       } else if (cause instanceof MediaInputError) {
         setError(message(cause.key, cause.values))
       } else {
+        reportToolError(cause)
         setError(failureMessage)
         setDiagnostic(cause instanceof Error ? cause.message : String(cause))
       }

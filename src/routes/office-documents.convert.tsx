@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { useWorkspaceState } from '@/hooks/useWorkspaceState'
 import { Preview, WorkspaceAction } from '@/components/WorkspaceSlots'
 import { usePreview } from '@/components/pdf/PagePreview'
@@ -119,7 +120,7 @@ function ConvertTool() {
     } catch (error) {
       if (conversionVersion.current !== version || !isCurrentFile(selectedFile))
         return
-      console.error('Conversion error:', error)
+      reportToolError(error)
       setConversionStatus({ error })
     } finally {
       if (conversionVersion.current === version) {

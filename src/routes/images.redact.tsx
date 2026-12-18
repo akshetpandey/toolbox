@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { WorkspaceAction } from '@/components/WorkspaceSlots'
 import { renderMessage, message, imageDimensions } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
@@ -1039,7 +1040,7 @@ function RedactPage() {
       downloadBlob(blob, filename)
     } catch (error) {
       if (!operation.isCurrent()) return
-      console.error('RedactionTool: Error during download:', error)
+      reportToolError(error)
       setDownloadError(message('imagesRedactFailedToRedactTheImageNo'))
     } finally {
       if (operation.isCurrent()) setIsExporting(false)
@@ -1095,10 +1096,7 @@ function RedactPage() {
       downloadBlob(strippedBlob, filename)
     } catch (error) {
       if (!operation.isCurrent()) return
-      console.error(
-        'RedactionTool: Error during download with metadata stripping:',
-        error,
-      )
+      reportToolError(error)
       setDownloadError(message('imagesRedactFailedToStripMetadataFromThe'))
     } finally {
       if (operation.isCurrent()) setIsExporting(false)

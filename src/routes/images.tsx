@@ -1,3 +1,4 @@
+import { reportToolError } from '@/lib/reportToolError'
 import { message, imageDimensions, renderMessage } from '@/i18n/messages'
 import type { MessageText } from '@/i18n/messages'
 import { useWorkspaceTranslator as useTranslator } from '@/i18n/useWorkspaceTranslator'
@@ -282,9 +283,11 @@ function ImageToolsLayout() {
         setIsExtractingExif(false)
         invalidateImageWork()
         setIsPreparing(false)
-      } catch {
-        if (isCurrent())
+      } catch (cause) {
+        if (isCurrent()) {
+          reportToolError(cause)
           setSelectionError(message('imagesThisImageCouldNotBeOpened'))
+        }
       } finally {
         if (!retainedPreview && preview) URL.revokeObjectURL(preview)
         if (isCurrent()) setIsPreparing(false)
