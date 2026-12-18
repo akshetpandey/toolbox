@@ -125,6 +125,10 @@ async function checkLanguagePicker(browser, origin) {
     await checkLanguage(qr, '/pt-br/utilities/qr', 'pt-BR')
     await qr.locator('aside a[href="/pt-br"]').click()
     await checkLanguage(qr, '/pt-br', 'pt-BR')
+    // A full document navigation would discard the in-memory QR settings.
+    await qr.locator('main a[href="/pt-br/utilities/qr"]').click()
+    await checkLanguage(qr, '/pt-br/utilities/qr', 'pt-BR')
+    assert.equal(await qr.locator('#qr-content').inputValue(), 'not-a-website')
 
     const mobile = await context.newPage()
     mobile.on('pageerror', (error) => errors.push(error.message))

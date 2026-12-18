@@ -239,7 +239,7 @@ export function ToolSidebar() {
       <dialog
         ref={dialog}
         id="tools-drawer"
-        aria-labelledby="tools-drawer-title"
+        aria-labelledby={open ? 'tools-drawer-title' : undefined}
         onCancel={close}
         onClose={close}
         onClick={(event) => {
@@ -255,23 +255,25 @@ export function ToolSidebar() {
         }}
         className="tool-drawer fixed inset-y-0 start-0 m-0 h-dvh max-h-none w-80 max-w-[calc(100vw-24px)] border-0 border-e border-border bg-card p-0 text-foreground shadow-raised"
       >
-        <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between border-b border-border px-5 py-3">
-            <h2 id="tools-drawer-title" className="text-lg font-semibold">
-              {t('toolSidebarChooseATool')}
-            </h2>
-            <button
-              type="button"
-              className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-              aria-label={t('toolSidebarCloseToolsMenu')}
-              onClick={close}
-            >
-              <X aria-hidden="true" />
-            </button>
+        {open && (
+          <div className="flex h-full flex-col">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3">
+              <h2 id="tools-drawer-title" className="text-lg font-semibold">
+                {t('toolSidebarChooseATool')}
+              </h2>
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+                aria-label={t('toolSidebarCloseToolsMenu')}
+                onClick={close}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+            {navigation(true)}
+            {footer(true)}
           </div>
-          {open && navigation(true)}
-          {footer(true)}
-        </div>
+        )}
       </dialog>
     </>
   )
