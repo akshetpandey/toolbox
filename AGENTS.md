@@ -117,7 +117,7 @@ src/
 - `mediaJobs.ts` starts a local Mediabunny worker per job. Only prefetch the worker. Keep FFmpeg on demand, treat missing tracks as a fallback, and never copy packets when trimming. Tests must inspect hidden frames as well as playback duration.
 - `useInitFFmpeg` hook - loads fallback FFmpeg assets with a progress callback; Vite emits the multi-threaded core files with hashed URLs
 - `vite-plugin-pandoc-wasm.ts` keeps Pandoc's WASM import as an asset URL for its browser WASI shim under Vite 8.3+
-- `vite-plugin-wasm-assets.ts` compresses client WASM at build time and supplies gzip headers in the static Vite preview
+- `vite-plugin-wasm-assets.ts` emits Brotli and gzip for client WASM. The Worker and static preview negotiate encoding at the same hashed URL.
 - `imagemagick.ts` - initializes ImageMagick on the first operation that needs it
 - `metadata.ts`, `pandoc.ts`, `typst.ts` - inline lazy loading with cached instances
 

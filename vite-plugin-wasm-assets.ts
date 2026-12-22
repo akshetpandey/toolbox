@@ -1,7 +1,15 @@
+import { createReadStream } from 'node:fs'
 import { open } from 'node:fs/promises'
-import { gzipSync } from 'node:zlib'
+import { pipeline } from 'node:stream'
+import {
+  brotliCompressSync,
+  constants,
+  createGunzip,
+  gzipSync,
+} from 'node:zlib'
 import { resolve, sep } from 'node:path'
 import type { Plugin } from 'vite'
+import { wasmEncoding } from './src/lib/wasmEncoding.ts'
 
 async function isGzipped(filePath: string): Promise<boolean> {
   let file
@@ -28,6 +36,15 @@ export function wasmAssetsPlugin(): Plugin {
       handler(_options, bundle) {
         for (const file of Object.values(bundle)) {
           if (file.type === 'asset' && file.fileName.endsWith('.wasm')) {
+            // Keep the original URL as the gzip fallback. Only the server
+            // selects the sidecar, so engine loaders and prefetch URLs agree.
+            this.emitFile({
+              type: 'asset',
+              fileName: file.fileName + '.br',
+              source: brotliCompressSync(file.source, {
+                params: { [constants.BROTLI_PARAM_QUALITY]: 9 },
+              }),
+            })
             file.source = gzipSync(file.source, { level: 9 })
           }
         }
@@ -37,11 +54,11 @@ export function wasmAssetsPlugin(): Plugin {
       const outDir = resolve(server.config.root, server.config.build.outDir)
       server.middlewares.use((req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next()
+        let url: URL
         let pathname: string
         try {
-          pathname = decodeURIComponent(
-            new URL(req.url ?? '/', 'http://localhost').pathname,
-          )
+          url = new URL(req.url ?? '/', 'http://localhost')
+          pathname = decodeURIComponent(url.pathname)
         } catch {
           return next()
         }
@@ -51,13 +68,30 @@ export function wasmAssetsPlugin(): Plugin {
         const filePath = resolve(outDir, pathname.slice(base.length))
         if (!filePath.startsWith(outDir + sep)) return next()
 
-        // Run before Vite's compression/static middleware to avoid recompressing
-        // files that the build already gzipped.
+        // Let Vite handle raw modules and missing-file fallbacks as usual.
         void isGzipped(filePath).then((gzipped) => {
-          if (gzipped) {
-            res.setHeader('Content-Encoding', 'gzip')
-            res.setHeader('Content-Type', 'application/wasm')
+          if (!gzipped) return next()
+          const encoding = wasmEncoding(req.headers['accept-encoding'])
+          res.setHeader('Vary', 'Accept-Encoding')
+          if (!encoding) {
+            res.statusCode = 406
+            return res.end()
           }
+          res.setHeader('Content-Type', 'application/wasm')
+          if (encoding === 'identity') {
+            if (req.method === 'HEAD') return res.end()
+            pipeline(
+              createReadStream(filePath),
+              createGunzip(),
+              res,
+              (error) => {
+                if (error) next(error)
+              },
+            )
+            return
+          }
+          if (encoding === 'br') req.url = url.pathname + '.br' + url.search
+          res.setHeader('Content-Encoding', encoding)
           next()
         }, next)
       })

@@ -103,9 +103,12 @@ describe('production preview command', () => {
   it.each(['/test.wasm', '/nested/module%20file.wasm?cache=1'])(
     'serves precompressed WASM at %s as a decodable, compilable module',
     async (path) => {
-      const response = await fetch(`${origin}${path}`)
+      const response = await fetch(`${origin}${path}`, {
+        headers: { 'Accept-Encoding': 'gzip, deflate, br' },
+      })
       expect(response.status).toBe(200)
-      expect(response.headers.get('content-encoding')).toBe('gzip')
+      expect(response.headers.get('content-encoding')).toBe('br')
+      expect(response.headers.get('vary')).toContain('Accept-Encoding')
       expect(response.headers.get('content-type')).toBe('application/wasm')
       expect(
         await WebAssembly.compileStreaming(response.clone()),
@@ -118,16 +121,34 @@ describe('production preview command', () => {
     },
   )
 
-  it('serves uncompressed WASM without incorrectly labeling it as gzip', async () => {
-    const response = await fetch(`${origin}/uncompressed.wasm`)
+  it.each(['gzip', 'identity'])(
+    'can return %s when Brotli is declined',
+    async (encoding) => {
+      const response = await fetch(`${origin}/test.wasm`, {
+        headers: { 'Accept-Encoding': encoding + ', br;q=0' },
+      })
+      expect(response.headers.get('content-encoding')).toBe(
+        encoding === 'gzip' ? 'gzip' : null,
+      )
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(wasm)
+    },
+  )
+
+  it('serves uncompressed WASM without a content encoding', async () => {
+    const response = await fetch(`${origin}/uncompressed.wasm`, {
+      headers: { 'Accept-Encoding': 'br' },
+    })
     expect(response.headers.get('content-encoding')).toBeNull()
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(wasm)
   })
 
   it('preserves compressed WASM headers on HEAD requests', async () => {
-    const response = await fetch(`${origin}/test.wasm`, { method: 'HEAD' })
+    const response = await fetch(`${origin}/test.wasm`, {
+      method: 'HEAD',
+      headers: { 'Accept-Encoding': 'br' },
+    })
     expect(response.status).toBe(200)
-    expect(response.headers.get('content-encoding')).toBe('gzip')
+    expect(response.headers.get('content-encoding')).toBe('br')
     expect(response.headers.get('content-type')).toBe('application/wasm')
     expect(await response.text()).toBe('')
   })
@@ -139,9 +160,9 @@ describe('production preview command', () => {
     expect(await response.text()).toBe('export const preview = true')
   })
 
-  it('does not label missing-WASM HTML fallback responses as gzip', async () => {
+  it('does not label missing-WASM HTML fallback responses as compressed WASM', async () => {
     const response = await fetch(`${origin}/missing.wasm`, {
-      headers: { Accept: 'text/html' },
+      headers: { Accept: 'text/html', 'Accept-Encoding': 'br' },
     })
     expect(response.headers.get('content-encoding')).toBeNull()
     expect(response.headers.get('content-type')).toContain('text/html')
