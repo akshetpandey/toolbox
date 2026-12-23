@@ -1,3 +1,4 @@
+import { runProfile } from './engineProfile'
 import { MessageError } from '@/i18n/MessageError'
 import { workspaceEnglish as english } from '@/i18n/workspaceMessages'
 import zeroperlWasmUrl from '@/assets/zeroperl.wasm?url'
@@ -61,7 +62,7 @@ async function loadHashWasm(): Promise<{
 }> {
   if (!_md5 || !_sha1 || !_sha256) {
     console.log('📋 Metadata: Loading hash-wasm library...')
-    const hashModule = await import('hash-wasm')
+    const hashModule = await import('./hashFunctions')
     _md5 = hashModule.md5
     _sha1 = hashModule.sha1
     _sha256 = hashModule.sha256
@@ -116,6 +117,8 @@ export const extractExifMetadata = async (
   onProgress?.(true)
 
   try {
+    const metadata = await runProfile('exif', { file, write: false })
+    if (metadata && !(metadata instanceof Blob)) return metadata
     const { parseMetadata } = await loadExifTool()
 
     const exifResult = await parseMetadata(file, {
@@ -148,8 +151,6 @@ export const extractFileMetadata = async (
   })
 
   try {
-    const magic = await initMagic()
-
     // Read the first 8KB of the file for magic byte detection
     const buffer = await file.slice(0, 8192).arrayBuffer()
     const bytes = new Uint8Array(buffer)
@@ -165,8 +166,10 @@ export const extractFileMetadata = async (
     })
 
     // Detect using wasmagic
-    const mimeType = magic.getMime(bytes)
-    const description = magic.detect(bytes)
+    const trial = await runProfile('magic', bytes)
+    const magic = trial ? undefined : await initMagic()
+    const mimeType = trial?.mimeType ?? magic?.getMime(bytes)
+    const description = trial?.description ?? magic?.detect(bytes)
 
     console.log('📋 Metadata: WASMagic detection results', {
       originalFileType: file.type,
@@ -208,6 +211,8 @@ export const stripFileMetadata = async (file: File): Promise<Blob> => {
   console.log('📋 Metadata: Starting metadata stripping for', file.name)
 
   try {
+    const stripped = await runProfile('exif', { file, write: true })
+    if (stripped instanceof Blob) return stripped
     const { writeMetadata } = await loadExifTool()
 
     // Use ExifTool to strip all metadata while preserving ICC color profiles.

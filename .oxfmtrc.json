@@ -10,6 +10,7 @@
     "pnpm-lock.yaml",
     "yarn.lock",
     "src/routeTree.gen.ts",
-    "scripts/onnx-profile.json"
+    "scripts/onnx-profile.json",
+    "scripts/profiles/*.json"
   ]
 }

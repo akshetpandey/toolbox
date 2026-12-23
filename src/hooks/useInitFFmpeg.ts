@@ -32,11 +32,13 @@ async function getCoreUrls() {
   ])
   return { script: script.default, wasm: wasm.default, worker: worker.default }
 }
-let coreAssets: Promise<{
+type CoreAssets = Promise<{
   coreURL: string
   wasmURL: string
   workerURL: string
-}> | null = null
+}>
+let coreAssets: CoreAssets | null = null
+let profiledAssets: CoreAssets | null = null
 
 // Lazy load FFmpeg modules
 async function loadFFmpegModules() {
@@ -52,19 +54,29 @@ async function loadFFmpegModules() {
   }
 }
 
-export async function loadFFmpeg(ffmpeg: FFmpeg, signal?: AbortSignal) {
+function getAssets(profile?: string) {
   // Blob URLs keep the core and worker same-origin under cross-origin isolation.
-  coreAssets ??= Promise.all([loadFFmpegModules(), getCoreUrls()])
+  return Promise.all([loadFFmpegModules(), getCoreUrls()])
     .then(async ([{ toBlobURL }, coreUrls]) => ({
       coreURL: await toBlobURL(coreUrls.script, 'text/javascript'),
-      wasmURL: await toBlobURL(coreUrls.wasm, 'application/wasm'),
+      wasmURL: await toBlobURL(profile ?? coreUrls.wasm, 'application/wasm'),
       workerURL: await toBlobURL(coreUrls.worker, 'text/javascript'),
     }))
     .catch((error: unknown) => {
-      coreAssets = null
+      if (profile) profiledAssets = null
+      else coreAssets = null
       throw error
     })
-  const assets = await coreAssets
+}
+
+export async function loadFFmpeg(
+  ffmpeg: FFmpeg,
+  signal?: AbortSignal,
+  profile?: string,
+) {
+  const assets = await (profile
+    ? (profiledAssets ??= getAssets(profile))
+    : (coreAssets ??= getAssets()))
   signal?.throwIfAborted()
   await ffmpeg.load(assets, { signal })
 }

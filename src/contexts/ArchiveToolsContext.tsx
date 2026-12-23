@@ -13,6 +13,7 @@ import {
   useEffect,
   type ReactNode,
 } from 'react'
+import { hasProfile, runProfile } from '@/lib/engineProfile'
 import {
   ArchiveProcessor,
   type ArchiveFile,
@@ -132,8 +133,9 @@ export function ArchiveToolsProvider({ children }: { children: ReactNode }) {
     if (initialization.current) return initialization.current
     setIsInitializing(true)
     setInitializationError('')
-    initialization.current = archiveProcessor
-      .init()
+    initialization.current = (
+      hasProfile('archive') ? Promise.resolve() : archiveProcessor.init()
+    )
       .then(() => {
         if (mounted.current) setIsInitialized(true)
       })
@@ -213,7 +215,8 @@ export function ArchiveToolsProvider({ children }: { children: ReactNode }) {
   const compressFiles = useCallback(async () => {
     if (!selectedFiles.length || !isInitialized) return
     const compressed = await runArchiveOperation(() =>
-      archiveProcessor.compress(
+      compressArchive(
+        archiveProcessor,
         selectedFiles,
         compressionFormat,
         archiveName.trim(),
@@ -259,14 +262,22 @@ export function ArchiveToolsProvider({ children }: { children: ReactNode }) {
       if (!uploadedArchive || !isInitialized) return
       setExtractedFiles([])
       const data = new Uint8Array(await uploadedArchive.arrayBuffer())
-      const extracted = await runArchiveOperation(() =>
-        archiveProcessor.decompress(
+      const extracted = await runArchiveOperation(async () => {
+        const trial = await runProfile('archive', {
+          action: 'decompress',
+          bytes: data,
+          name: uploadedArchive.name,
+          password,
+        })
+        if (Array.isArray(trial)) return trial
+        await archiveProcessor.init()
+        return archiveProcessor.decompress(
           data,
           uploadedArchive.name,
           undefined,
           password,
-        ),
-      )
+        )
+      })
       if (mounted.current && archiveRef.current === uploadedArchive)
         setExtractedFiles(extracted)
     },
@@ -301,7 +312,7 @@ export function ArchiveToolsProvider({ children }: { children: ReactNode }) {
           type: 'application/octet-stream',
         }))
       const compressed = await runArchiveOperation(() =>
-        archiveProcessor.compress(files, 'zip', 'extracted_files'),
+        compressArchive(archiveProcessor, files, 'zip', 'extracted_files'),
       )
       if (!mounted.current || extractedRef.current !== extractedFiles) return
       const blob = new Blob([compressed.slice()], { type: 'application/zip' })
@@ -348,4 +359,21 @@ export function ArchiveToolsProvider({ children }: { children: ReactNode }) {
       {children}
     </ArchiveToolsContext.Provider>
   )
+}
+
+async function compressArchive(
+  processor: ArchiveProcessor,
+  files: ArchiveFile[],
+  format: CompressionFormat,
+  name: string,
+) {
+  const output = await runProfile('archive', {
+    action: 'compress',
+    files,
+    format,
+    name,
+  })
+  if (output instanceof Uint8Array) return output
+  await processor.init()
+  return processor.compress(files, format, name)
 }

@@ -60,7 +60,7 @@ let _compiler: TypstCompiler | null = null
 let _initPromise: Promise<void> | null = null
 const _accessModel = new InMemoryAccessModel()
 
-async function ensureTypstReady(): Promise<TypstCompiler> {
+async function ensureTypstReady(profileUrl?: string): Promise<TypstCompiler> {
   if (_compiler && _initPromise) {
     await _initPromise
     return _compiler
@@ -73,7 +73,7 @@ async function ensureTypstReady(): Promise<TypstCompiler> {
       import('@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm?url'),
     ])
 
-  const compilerWasmUrl = compilerWasmModule.default
+  const compilerWasmUrl = profileUrl ?? compilerWasmModule.default
 
   _compiler = createTypstCompiler()
   _initPromise = _compiler.init({
@@ -96,8 +96,9 @@ async function ensureTypstReady(): Promise<TypstCompiler> {
 export async function compileTypstToPDF(
   typstContent: string,
   files?: Record<string, Uint8Array>,
+  profileUrl?: string,
 ): Promise<Uint8Array> {
-  const compiler = await ensureTypstReady()
+  const compiler = await ensureTypstReady(profileUrl)
 
   // Clear any previous state
   compiler.resetShadow()

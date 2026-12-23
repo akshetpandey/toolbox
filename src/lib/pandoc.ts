@@ -1,4 +1,6 @@
 import { MessageError } from '@/i18n/MessageError'
+import { runProfile } from './engineProfile'
+
 export interface ConversionOptions {
   from: string
   to: string
@@ -84,26 +86,23 @@ export async function convertOfficeToPDF(
     }
 
     const source = inputFormat === 'xlsx' ? await normalizeWorkbook(file) : file
-    const { convert } = await import('pandoc-wasm')
-    const { compileTypstToPDF } = await import('./typst')
-    const { extractZipEntries } = await import('./archive')
-
     // Step 1: Convert the office document to Typst markup via pandoc.
     // Use extract-media with a .zip extension so pandoc bundles embedded
     // images into a single zip file (directory mode is broken in pandoc-wasm
     // because its WASI filesystem iteration doesn't traverse subdirectories).
-    const typstResult = await convert(
-      {
-        from: inputFormat,
-        to: 'typst',
-        standalone: true,
-        variables: { papersize: paper },
-        'input-files': [file.name],
-        'extract-media': 'media.zip',
-      },
-      null,
-      { [file.name]: source },
-    )
+    const options = {
+      from: inputFormat,
+      to: 'typst',
+      standalone: true,
+      variables: { papersize: paper },
+      'input-files': [file.name],
+      'extract-media': 'media.zip',
+    }
+    const typstResult =
+      (await runProfile('pandoc', { options, name: file.name, source })) ??
+      (await (
+        await import('pandoc-wasm')
+      ).convert(options, null, { [file.name]: source }))
 
     if (!typstResult.stdout) {
       throw new Error(
@@ -120,7 +119,11 @@ export async function convertOfficeToPDF(
     const mediaZip = typstResult.files?.['media.zip']
     if (mediaZip instanceof Blob && mediaZip.size > 0) {
       const zipBytes = new Uint8Array(await mediaZip.arrayBuffer())
-      const entries = await extractZipEntries(zipBytes)
+      const media = await runProfile('archive', { action: 'media', zipBytes })
+      const entries =
+        media && !(media instanceof Uint8Array) && !Array.isArray(media)
+          ? media
+          : await (await import('./archive')).extractZipEntries(zipBytes)
       for (const [path, data] of Object.entries(entries)) {
         resourceFiles[path] = data
         // Also register with ./ prefix since pandoc may reference as ./media/…
@@ -131,9 +134,16 @@ export async function convertOfficeToPDF(
     }
 
     // Step 3: Compile the Typst markup to PDF
-    const pdfData = await compileTypstToPDF(typstResult.stdout, resourceFiles)
+    const pdfData =
+      (await runProfile('typst', {
+        source: typstResult.stdout,
+        files: resourceFiles,
+      })) ??
+      (await (
+        await import('./typst')
+      ).compileTypstToPDF(typstResult.stdout, resourceFiles))
 
-    const pdfBlob = new Blob([pdfData.buffer as ArrayBuffer], {
+    const pdfBlob = new Blob([pdfData.slice()], {
       type: 'application/pdf',
     })
 

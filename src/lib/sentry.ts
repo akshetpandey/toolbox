@@ -34,6 +34,15 @@ const sources = [
   'onnx.profile.load',
   'onnx.profile.run',
   'onnx.full',
+  'wasm.pandoc',
+  'wasm.typst',
+  'wasm.archive',
+  'wasm.magick',
+  'wasm.exif',
+  'wasm.magic',
+  'wasm.png',
+  'wasm.lame',
+  'wasm.ffmpeg',
 ] as const
 export type ErrorSource = (typeof sources)[number]
 const errorTypes = new Set([
@@ -124,6 +133,7 @@ function redactEvent(event: Event) {
             handled:
               source === 'processing' ||
               source.startsWith('onnx.') ||
+              source.startsWith('wasm.') ||
               source === 'react.caught' ||
               source === 'react.recoverable',
           },
@@ -133,7 +143,9 @@ function redactEvent(event: Event) {
     },
     debug_meta: images.length ? { images } : undefined,
     fingerprint:
-      frames.length && !source.startsWith('onnx.')
+      frames.length &&
+      !source.startsWith('onnx.') &&
+      !source.startsWith('wasm.')
         ? undefined
         : [source, route, type],
   } satisfies Event

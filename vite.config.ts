@@ -6,6 +6,10 @@ import react from '@vitejs/plugin-react'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { ffmpegCorePlugin } from './vite-plugin-ffmpeg-core.ts'
 import { pandocWasmPlugin } from './vite-plugin-pandoc-wasm.ts'
+import {
+  engineProfilesPlugin,
+  mp3WorkerPlugin,
+} from './vite-plugin-engine-profiles.ts'
 import { onnxProfilePlugin } from './vite-plugin-onnx.ts'
 import { wasmAssetsPlugin } from './vite-plugin-wasm-assets.ts'
 import { seoPagesPlugin } from './vite-plugin-seo-pages.ts'
@@ -78,6 +82,7 @@ export default defineConfig(({ command, isPreview, mode }) => ({
     pandocWasmPlugin(),
     pdfAssetsPlugin(),
     onnxProfilePlugin(),
+    engineProfilesPlugin(),
     toolPrefetchPlugin(appShellChunk),
     (!isPreview || mode === 'static') && wasmAssetsPlugin(),
     // Use the Workers runtime for production builds and the full Worker preview.
@@ -109,5 +114,6 @@ export default defineConfig(({ command, isPreview, mode }) => ({
   assetsInclude: ['**/*.wasm'],
   worker: {
     format: 'es',
+    plugins: () => [mp3WorkerPlugin()],
   },
 }))

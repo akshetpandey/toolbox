@@ -1,3 +1,4 @@
+import { reportError } from './errorReporting'
 import type {
   FFmpegProcessor,
   VideoConvertOptions,
@@ -38,7 +39,11 @@ type ExportJob =
 
 export type MediaJob = ExportJob | PreviewJob | { kind: 'probe'; file: File }
 type JobResult = VideoMetadata | Blob | Waveform | Blob[] | null
-export type MediaResponse = { progress: number } | { result: JobResult }
+let stockMp3 = false
+export type MediaResponse =
+  | { mp3Trial: true }
+  | { progress: number }
+  | { result: JobResult }
 
 type Progress = (fraction: number) => void
 
@@ -66,6 +71,25 @@ export async function runMediaJob(
   signal?: AbortSignal,
   progress?: Progress,
 ) {
+  let trial = false
+  const result = await runWorker(job, signal, progress, () => {
+    trial = true
+  })
+  if (result !== null || !trial) return result
+  signal?.throwIfAborted()
+  if (!stockMp3) {
+    stockMp3 = true
+    reportError(new Error('WASM fallback'), 'wasm.lame')
+  }
+  return runWorker(job, signal, progress)
+}
+
+async function runWorker(
+  job: MediaJob,
+  signal: AbortSignal | undefined,
+  progress: Progress | undefined,
+  onTrial?: () => void,
+) {
   signal?.throwIfAborted()
   if (typeof Worker === 'undefined') return null
   let worker: Worker
@@ -77,11 +101,15 @@ export async function runMediaJob(
     return null
   }
   const { promise, resolve, reject } = Promise.withResolvers<JobResult>()
+  let timer: ReturnType<typeof setTimeout> | undefined
   const cancel = () => reject(signal?.reason)
   signal?.addEventListener('abort', cancel, { once: true })
   try {
     worker.onmessage = ({ data }: MessageEvent<MediaResponse>) => {
-      if ('progress' in data) progress?.(data.progress)
+      if ('mp3Trial' in data) {
+        onTrial?.()
+        timer ??= setTimeout(() => resolve(null), 120_000)
+      } else if ('progress' in data) progress?.(data.progress)
       else resolve(data.result)
     }
     worker.onerror = (event) => {
@@ -89,9 +117,10 @@ export async function runMediaJob(
       resolve(null)
     }
     worker.onmessageerror = () => resolve(null)
-    worker.postMessage(job)
+    worker.postMessage(stockMp3 ? { ...job, stockMp3: true } : job)
     return await promise
   } finally {
+    clearTimeout(timer)
     signal?.removeEventListener('abort', cancel)
     worker.terminate()
   }
