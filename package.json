@@ -10,6 +10,9 @@
     "build": "cf build",
     "serve": "vite preview --mode static",
     "test": "vitest run && pnpm test:browser && pnpm test:workflows && pnpm test:workflows:webkit",
+    "profile:onnx": "node scripts/profile-onnx.mjs --write",
+    "test:onnx": "node scripts/profile-onnx.mjs",
+    "test:onnx:preview": "node scripts/test-onnx-preview.mjs",
     "test:unit": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:workflows": "node scripts/test-tool-workflows.mjs",
@@ -95,6 +98,7 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",
+    "wasmshake-plugin": "github:sudo-kw/wasmshake#54c1deaa14e05fc937713dc7eac9b37c375a5e09&path:packages/wasmshake-plugin",
     "web-vitals": "^6.2.3"
   }
 }

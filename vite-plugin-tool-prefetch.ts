@@ -27,8 +27,9 @@ const engines = {
   },
   png: { packages: ['libimagequant-wasm'] },
   subject: {
-    packages: ['onnxruntime-web', 'onnxruntime-common'],
-    assets: ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'],
+    packages: [],
+    workerAssets:
+      /^assets\/(?:background\.worker|ort-wasm-simd-threaded|ort-profile)-[\w-]{8}\.(?:js|mjs|wasm)$/u,
     static: ['models/u2netp.onnx'],
   },
   exif: { packages: ['@uswriting/exiftool'] },
@@ -43,9 +44,8 @@ const engines = {
   },
   ocr: {
     packages: [],
-    assets: ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'],
     workerAssets:
-      /^assets\/(?:ocr\.worker-[\w-]{8}\.js|sumo-(?:det|rec)-[\w-]{8}\.onnx)$/u,
+      /^assets\/(?:ocr\.worker|ort-wasm-simd-threaded|ort-profile|sumo-det|sumo-rec)-[\w-]{8}\.(?:js|mjs|wasm|onnx)$/u,
   },
   qr: { packages: ['qrcode'] },
   pdfFont: {
@@ -124,6 +124,20 @@ export function toolPrefetchPlugin(startupChunk: string): Plugin {
               : [],
           ),
         )
+        // Never hint both runtimes, even when a JS chunk references the fallback.
+        if (
+          entries.some((entry) =>
+            entry.fileName.startsWith('assets/ort-profile-'),
+          )
+        ) {
+          for (const entry of entries)
+            if (
+              /^assets\/ort-wasm-simd-threaded-[\w-]{8}\.wasm$/u.test(
+                entry.fileName,
+              )
+            )
+              onDemandFiles.add(entry.fileName)
+        }
         const appShell = new Set<string>()
         const addShellChunk = (file: string) => {
           const chunk = bundle[file]

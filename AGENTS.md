@@ -34,6 +34,9 @@ pnpm typecheck      # Check types with TypeScript 7
 pnpm check          # Format, lint fix, and check types
 pnpm test           # Run Node and complete browser suites/workflows in Chromium and WebKit
 pnpm test:unit      # Run unit and real-WASM integration tests in Node
+pnpm test:onnx      # Compare the profiled and stock ONNX outputs on representative shapes
+pnpm test:onnx:preview # Check the built profile, forced misses and recovery in Chromium and WebKit
+pnpm profile:onnx   # Regenerate the trace after checking all supported model input sizes
 pnpm test:browser   # Run all browser tests in Chromium and WebKit
 pnpm test:workflows # Run all tools in Chromium and verify their results with representative files
                     # Add --preview to check production bundles and optional --screenshots <dir>
@@ -118,6 +121,7 @@ src/
 - `useInitFFmpeg` hook - loads fallback FFmpeg assets with a progress callback; Vite emits the multi-threaded core files with hashed URLs
 - `vite-plugin-pandoc-wasm.ts` keeps Pandoc's WASM import as an asset URL for its browser WASI shim under Vite 8.3+
 - `vite-plugin-wasm-assets.ts` emits Brotli and gzip for client WASM. The Worker and static preview negotiate encoding at the same hashed URL.
+- `vite-plugin-onnx.ts` uses a pinned wasmshake function profile only for the three local single-threaded models. Refresh `scripts/onnx-profile.json` with `pnpm profile:onnx` after changing models, runtime, shapes or session setup. Build and run `pnpm test:onnx:preview` before shipping. A profile miss retries once in a fresh worker with the original runtime. Keep that fallback out of prefetch hints. To disable profiling, build with `TOOLBOX_ONNX_PROFILE=0` and run `pnpm test:onnx:preview --stock`.
 - `imagemagick.ts` - initializes ImageMagick on the first operation that needs it
 - `metadata.ts`, `pandoc.ts`, `typst.ts` - inline lazy loading with cached instances
 

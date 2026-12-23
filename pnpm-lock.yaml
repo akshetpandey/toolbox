@@ -213,6 +213,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@napi-rs/canvas@1.2.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.43.1)(tsx@4.21.0))
+      wasmshake-plugin:
+        specifier: github:sudo-kw/wasmshake#54c1deaa14e05fc937713dc7eac9b37c375a5e09&path:packages/wasmshake-plugin
+        version: https://codeload.github.com/sudo-kw/wasmshake/tar.gz/54c1deaa14e05fc937713dc7eac9b37c375a5e09#path:packages/wasmshake-plugin(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.60.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.43.1)(tsx@4.21.0))
       web-vitals:
         specifier: ^6.2.3
         version: 6.2.3
@@ -3573,6 +3576,26 @@ packages:
     resolution: {integrity: sha512-U48vi2/zLD+DuGFZc4dCjhEtn5IHR5jj4Dx8XHaeHWe8ZcI0jD8jzITv/rZQPDMNxmquNvPyYCkXI15rhIg55g==}
     engines: {node: '>=16.4.0'}
 
+  wasmshake-plugin@https://codeload.github.com/sudo-kw/wasmshake/tar.gz/54c1deaa14e05fc937713dc7eac9b37c375a5e09#path:packages/wasmshake-plugin:
+    resolution: {path: packages/wasmshake-plugin, tarball: https://codeload.github.com/sudo-kw/wasmshake/tar.gz/54c1deaa14e05fc937713dc7eac9b37c375a5e09}
+    version: 0.10.0
+    engines: {node: '>=18.0.0'}
+    hasBin: true
+    peerDependencies:
+      esbuild: '>=0.20'
+      rolldown: '>=0.15'
+      rollup: '>=4'
+      vite: '>=5'
+    peerDependenciesMeta:
+      esbuild:
+        optional: true
+      rolldown:
+        optional: true
+      rollup:
+        optional: true
+      vite:
+        optional: true
+
   web-vitals@6.2.3:
     resolution: {integrity: sha512-Dmy+vdO1UPMqXiAtZSNayhl4f794Bxfd94W4HIj2HlYtczEQfEOon969memlcpcHrTuOKLa5baFjX7WbgmOq+A==}
 
@@ -5312,8 +5335,7 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.1
 
-  acorn@8.19.2:
-    optional: true
+  acorn@8.19.2: {}
 
   ansi-regex@5.0.1: {}
 
@@ -6389,6 +6411,15 @@ snapshots:
       xml-name-validator: 5.0.0
 
   wasmagic@1.0.14: {}
+
+  wasmshake-plugin@https://codeload.github.com/sudo-kw/wasmshake/tar.gz/54c1deaa14e05fc937713dc7eac9b37c375a5e09#path:packages/wasmshake-plugin(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.60.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.43.1)(tsx@4.21.0)):
+    dependencies:
+      acorn: 8.19.2
+    optionalDependencies:
+      esbuild: 0.28.2
+      rolldown: 1.5.1
+      rollup: 4.60.1
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.43.1)(tsx@4.21.0)
 
   web-vitals@6.2.3: {}
 
