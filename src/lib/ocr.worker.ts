@@ -1,25 +1,10 @@
-import { env, InferenceSession, Tensor } from 'onnxruntime-web/wasm'
-import wasmModuleUrl from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url'
-import wasmBinaryUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
+import { type InferenceSession, Tensor } from 'onnxruntime-web/wasm'
+import { initializeOnnx, loadModel } from './onnxSession'
 import detectorUrl from '../assets/sumoocr/sumo-det.onnx?url'
 import recognizerUrl from '../assets/sumoocr/sumo-rec.onnx?url'
 import characters from '../assets/sumoocr/rec.classes.json'
 import { detectBoxes } from './ocr-detection'
 import type { OCRBox, OCRLine } from './ocr-layout'
-
-env.wasm.numThreads = 1
-env.wasm.wasmPaths = {
-  mjs: new URL(wasmModuleUrl, location.href).href,
-  wasm: new URL(wasmBinaryUrl, location.href).href,
-}
-
-async function load(url: string) {
-  const response = await fetch(url, { mode: 'same-origin' })
-  if (!response.ok) throw new Error('OCR model unavailable')
-  return InferenceSession.create(await response.arrayBuffer(), {
-    executionProviders: ['wasm'],
-  })
-}
 
 // Both SumoOCR Tiny models take planar BGR channels normalized to [-1, 1].
 async function infer(
@@ -41,7 +26,12 @@ async function infer(
     const result = output[session.outputNames[0]]
     try {
       const data = result.data
-      if (!(data instanceof Float32Array)) throw new Error('Invalid OCR output')
+      if (
+        !(data instanceof Float32Array) ||
+        !data.length ||
+        !data.every(Number.isFinite)
+      )
+        throw new Error('Invalid OCR output')
       return data
     } finally {
       result.dispose()
@@ -58,6 +48,8 @@ function decode(scores: Float32Array) {
   let text = ''
   let confidence = 0
   const stride = characters.length
+  if (scores.length % stride !== 0)
+    throw new Error('Invalid recognition output')
   for (let i = 0; i < scores.length; i += stride) {
     let best = 0
     for (let j = 1; j < stride; j++)
@@ -109,6 +101,8 @@ async function recognize(
   if (!ctx) throw new Error('Canvas unavailable')
   ctx.drawImage(image, 0, 0, width, height)
   const scores = await infer(detector, ctx)
+  if (scores.length !== width * height)
+    throw new Error('Invalid detector output')
   const boxes = detectBoxes(
     scores,
     width,
@@ -128,10 +122,10 @@ async function recognize(
 
 // Each worker owns both sessions for the lifetime of one image or PDF.
 // Termination cancels synchronous WASM work and releases the whole heap.
-async function initialize() {
+initializeOnnx(async () => {
   const [detector, recognizer] = await Promise.all([
-    load(detectorUrl),
-    load(recognizerUrl),
+    loadModel(detectorUrl),
+    loadModel(recognizerUrl),
   ])
   globalThis.onmessage = ({ data: image }: MessageEvent<ImageBitmap>) => {
     void recognize(image, detector, recognizer)
@@ -141,6 +135,4 @@ async function initialize() {
       )
       .finally(() => image.close())
   }
-  postMessage('ready')
-}
-void initialize().catch(() => postMessage('error'))
+})

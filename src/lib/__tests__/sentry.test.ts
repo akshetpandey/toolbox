@@ -431,3 +431,21 @@ it('masks replay snapshots, mutations and input while retaining interactions', a
     { data: { source: 2, x: 21, y: 42 } },
   ])
 })
+
+it('reports the ONNX recovery stage without sending file or model output', async () => {
+  captureError(new Error(secret), 'onnx.profile.run', '/images/ocr')
+  const event = await envelope()
+  expect(event.tags).toMatchObject({
+    source: 'onnx.profile.run',
+    route: '/images/ocr',
+  })
+  expect(event.fingerprint).toEqual([
+    'onnx.profile.run',
+    '/images/ocr',
+    'Error',
+  ])
+  expect(event.exception?.values?.[0]).toMatchObject({
+    value: 'Toolbox error',
+    mechanism: { handled: true },
+  })
+})

@@ -31,6 +31,9 @@ const sources = [
   'react.caught',
   'react.recoverable',
   'processing',
+  'onnx.profile.load',
+  'onnx.profile.run',
+  'onnx.full',
 ] as const
 export type ErrorSource = (typeof sources)[number]
 const errorTypes = new Set([
@@ -120,6 +123,7 @@ function redactEvent(event: Event) {
             type: 'generic',
             handled:
               source === 'processing' ||
+              source.startsWith('onnx.') ||
               source === 'react.caught' ||
               source === 'react.recoverable',
           },
@@ -128,7 +132,10 @@ function redactEvent(event: Event) {
       ],
     },
     debug_meta: images.length ? { images } : undefined,
-    fingerprint: frames.length ? undefined : [source, route, type],
+    fingerprint:
+      frames.length && !source.startsWith('onnx.')
+        ? undefined
+        : [source, route, type],
   } satisfies Event
 }
 

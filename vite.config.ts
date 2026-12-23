@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { ffmpegCorePlugin } from './vite-plugin-ffmpeg-core.ts'
 import { pandocWasmPlugin } from './vite-plugin-pandoc-wasm.ts'
+import { onnxProfilePlugin } from './vite-plugin-onnx.ts'
 import { wasmAssetsPlugin } from './vite-plugin-wasm-assets.ts'
 import { seoPagesPlugin } from './vite-plugin-seo-pages.ts'
 import { pdfAssetsPlugin } from './vite-plugin-pdf-assets.ts'
@@ -76,6 +77,7 @@ export default defineConfig(({ command, isPreview, mode }) => ({
     ffmpegCorePlugin(),
     pandocWasmPlugin(),
     pdfAssetsPlugin(),
+    onnxProfilePlugin(),
     toolPrefetchPlugin(appShellChunk),
     (!isPreview || mode === 'static') && wasmAssetsPlugin(),
     // Use the Workers runtime for production builds and the full Worker preview.
