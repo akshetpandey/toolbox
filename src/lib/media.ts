@@ -2,6 +2,7 @@ import { runMediaJob, type TimeRange } from './mediaJobs'
 import { encodingBudget, maxVideoSide } from './encodingBudget'
 import { MessageError } from '@/i18n/MessageError'
 import type { FFmpeg } from '@ffmpeg/ffmpeg'
+import { reportError } from './errorReporting'
 import { loadFFmpeg } from '@/hooks/useInitFFmpeg'
 
 const audioFormats = {
@@ -97,18 +98,53 @@ function primaryVideo(info: MediaInfo) {
   )
 }
 
+// Only self-contained operations are replayable. The long-lived video
+// processor has a mounted filesystem shared across jobs and stays stock.
+let profileUrl = (
+  import.meta.env.ENGINE_PROFILES as { ffmpeg?: string } | undefined
+)?.ffmpeg
+type MediaTask<T> = (ffmpeg: FFmpeg, inputs: string[]) => Promise<T>
+
 async function withMediaFiles<T>(
   files: readonly File[],
   signal: AbortSignal,
-  run: (ffmpeg: FFmpeg, inputs: string[]) => Promise<T>,
+  run: MediaTask<T>,
+) {
+  signal.throwIfAborted()
+  if (profileUrl) {
+    try {
+      // Termination also interrupts a stalled pthread that never posts a reply.
+      const bounded = AbortSignal.any([signal, AbortSignal.timeout(120_000)])
+      return await processFiles(files, bounded, run, profileUrl)
+    } catch {
+      signal.throwIfAborted()
+      if (profileUrl) {
+        profileUrl = undefined
+        reportError(new Error('WASM fallback'), 'wasm.ffmpeg')
+      }
+    }
+  }
+  return processFiles(files, signal, run)
+}
+
+async function processFiles<T>(
+  files: readonly File[],
+  signal: AbortSignal,
+  run: MediaTask<T>,
+  profile?: string,
 ) {
   const { FFmpeg } = await import('@ffmpeg/ffmpeg')
   signal.throwIfAborted()
   const ffmpeg = new FFmpeg()
-  const stop = () => ffmpeg.terminate()
+  // Also bound the initial asset fetch, before FFmpeg owns a worker.
+  const cancelled = Promise.withResolvers<never>()
+  const stop = () => {
+    ffmpeg.terminate()
+    cancelled.reject(signal.reason)
+  }
   signal.addEventListener('abort', stop, { once: true })
   try {
-    await loadFFmpeg(ffmpeg, signal)
+    await Promise.race([loadFFmpeg(ffmpeg, signal, profile), cancelled.promise])
     signal.throwIfAborted()
     await ffmpeg.createDir('/inputs')
     // Use generated names so repeated names or user-supplied path characters

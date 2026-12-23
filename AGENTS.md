@@ -36,6 +36,10 @@ pnpm test           # Run Node and complete browser suites/workflows in Chromium
 pnpm test:unit      # Run unit and real-WASM integration tests in Node
 pnpm test:onnx      # Compare the profiled and stock ONNX outputs on representative shapes
 pnpm test:onnx:preview # Check the built profile, forced misses and recovery in Chromium and WebKit
+pnpm profile:engines # Train and replay document, image, archive and metadata profiles in both browsers
+pnpm profile:ffmpeg # Compare whole media jobs across all threads, including a forced miss
+pnpm profile:mp3    # Verify the embedded LAME encoder with mono and stereo audio
+pnpm test:engines:preview # Exercise built profiles, missing downloads and forced traps
 pnpm profile:onnx   # Regenerate the trace after checking all supported model input sizes
 pnpm test:browser   # Run all browser tests in Chromium and WebKit
 pnpm test:workflows # Run all tools in Chromium and verify their results with representative files
@@ -121,6 +125,7 @@ src/
 - `useInitFFmpeg` hook - loads fallback FFmpeg assets with a progress callback; Vite emits the multi-threaded core files with hashed URLs
 - `vite-plugin-pandoc-wasm.ts` keeps Pandoc's WASM import as an asset URL for its browser WASI shim under Vite 8.3+
 - `vite-plugin-wasm-assets.ts` emits Brotli and gzip for client WASM. The Worker and static preview negotiate encoding at the same hashed URL.
+- `vite-plugin-engine-profiles.ts` checks `scripts/profiles/` against exact input and output fingerprints. Run the matching profile command after a binary upgrade, then build and run `pnpm test:engines:preview`. Keep inputs available for a single replay with a fresh engine. Keep the shared video processor and PDF.js decoders on stock. Set `TOOLBOX_DISABLE_PROFILES=pandoc,typst` for per-engine rollback or `all` to disable these profiles and run `pnpm test:engines:preview --stock`. ONNX has its own switch.
 - `vite-plugin-onnx.ts` uses a pinned wasmshake function profile only for the three local single-threaded models. Refresh `scripts/onnx-profile.json` with `pnpm profile:onnx` after changing models, runtime, shapes or session setup. Build and run `pnpm test:onnx:preview` before shipping. A profile miss retries once in a fresh worker with the original runtime. Keep that fallback out of prefetch hints. To disable profiling, build with `TOOLBOX_ONNX_PROFILE=0` and run `pnpm test:onnx:preview --stock`.
 - `imagemagick.ts` - initializes ImageMagick on the first operation that needs it
 - `metadata.ts`, `pandoc.ts`, `typst.ts` - inline lazy loading with cached instances

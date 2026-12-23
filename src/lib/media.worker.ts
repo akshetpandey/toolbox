@@ -199,9 +199,13 @@ async function compress(
 
 // The encoder extension bundles its own LAME WASM locally. Leave it out of
 // the initial worker and load it only when an MP3 actually needs encoding.
+let tryProfile = false
 async function enableMp3() {
   if (!(await canEncodeAudio('mp3'))) {
-    const { registerMp3Encoder } = await import('@mediabunny/mp3-encoder')
+    if (tryProfile) send({ mp3Trial: true })
+    const { registerMp3Encoder } = tryProfile
+      ? await import('./lameProfile')
+      : await import('@mediabunny/mp3-encoder')
     registerMp3Encoder()
   }
 }
@@ -372,7 +376,10 @@ async function processJob(job: MediaJob) {
   }
 }
 
-globalThis.onmessage = ({ data }: MessageEvent<MediaJob>) => {
+globalThis.onmessage = ({
+  data,
+}: MessageEvent<MediaJob & { stockMp3?: boolean }>) => {
+  tryProfile = import.meta.env.MP3_PROFILE === true && !data.stockMp3
   void processJob(data).then(
     (result) => send({ result }),
     // Platform encoders can also fail *after* a successful capability check.

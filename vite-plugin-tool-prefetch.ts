@@ -154,8 +154,31 @@ export function toolPrefetchPlugin(startupChunk: string): Plugin {
           )
             addShellChunk(entry.fileName)
         }
+        const profileWorker = entries.find((entry) =>
+          /^assets\/engine\.worker-[\w-]{8}\.js$/u.test(entry.fileName),
+        )
         const assetsByEngine = new Map<string, Set<string>>()
         for (const [key, engine] of Object.entries<Engine>(engines)) {
+          const profileKey = key === 'mime' ? 'magic' : key
+          const profile = entries.find((entry) =>
+            entry.fileName.startsWith('assets/' + profileKey + '-profile-'),
+          )
+          const officeProfiles =
+            key === 'office' &&
+            ['pandoc', 'typst'].every((name) =>
+              entries.some((entry) =>
+                entry.fileName.startsWith('assets/' + name + '-profile-'),
+              ),
+            )
+          if (profile || officeProfiles) {
+            // The stock JS can embed a complete WASM module (PNG). Hint the
+            // worker instead. Office and ExifTool binaries stay on demand.
+            const hints = new Set<string>()
+            if (profileWorker) hints.add(profileWorker.fileName)
+            if (profile && key !== 'exif') hints.add(profile.fileName)
+            assetsByEngine.set(key, hints)
+            continue
+          }
           const files = new Set(engine.static)
           const addChunk = (file: string) => {
             const chunk = bundle[file]

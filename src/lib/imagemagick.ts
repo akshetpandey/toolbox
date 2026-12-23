@@ -10,13 +10,15 @@ function canWriteOriginal(format: MagickFormat) {
 type MagickModule = typeof import('@imagemagick/magick-wasm')
 let loadingMagick: Promise<MagickModule> | undefined
 
-function loadImageMagick() {
+export function loadImageMagick(profileUrl?: string) {
   loadingMagick ??= Promise.all([
     import('@imagemagick/magick-wasm'),
     import('@imagemagick/magick-wasm/magick.wasm?url'),
   ])
     .then(async ([magick, wasm]) => {
-      await magick.initializeImageMagick(new URL(wasm.default, import.meta.url))
+      await magick.initializeImageMagick(
+        new URL(profileUrl ?? wasm.default, import.meta.url),
+      )
       return magick
     })
     .catch((error: unknown) => {
@@ -61,7 +63,10 @@ export interface ImageTransformOptions {
 export class ImageMagickProcessor {
   private libImageQuantProcessor: LibImageQuantProcessor
 
-  constructor(private readonly load = loadImageMagick) {
+  constructor(
+    private readonly load = loadImageMagick,
+    private readonly strict = false,
+  ) {
     this.libImageQuantProcessor = new LibImageQuantProcessor()
   }
 
@@ -135,6 +140,7 @@ export class ImageMagickProcessor {
         compression: img.compression.toString(),
       }))
     } catch (error) {
+      if (this.strict) throw error
       console.error('🖼️ ImageMagick: Error extracting metadata:', error)
       // Fallback to basic metadata
       const fallbackMetadata = {

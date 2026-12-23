@@ -5,7 +5,7 @@ import type { SevenZipModule } from '7z-wasm'
 let _sevenZip: SevenZipModule | null = null
 let _sevenZipPromise: Promise<SevenZipModule> | null = null
 
-async function loadSevenZip(): Promise<SevenZipModule> {
+async function loadSevenZip(profileUrl?: string): Promise<SevenZipModule> {
   if (_sevenZip) return _sevenZip
 
   _sevenZipPromise ??= (async () => {
@@ -13,7 +13,10 @@ async function loadSevenZip(): Promise<SevenZipModule> {
     try {
       const { default: SevenZip } = await import('7z-wasm')
       // Emscripten treats null as end-of-input. Never open a password prompt.
-      _sevenZip = await SevenZip({ stdin: () => null as unknown as number })
+      _sevenZip = await SevenZip({
+        ...(profileUrl ? { locateFile: () => profileUrl } : {}),
+        stdin: () => null as unknown as number,
+      })
       console.log('🗜️ ArchiveProcessor: 7z-wasm library loaded successfully')
       return _sevenZip
     } catch (error) {
@@ -73,10 +76,10 @@ export class ArchiveProcessor {
   private sevenZip: SevenZipModule | null = null
   private isInitialized = false
 
-  async init() {
+  async init(profileUrl?: string) {
     if (!this.isInitialized) {
       console.log('🗜️ ArchiveProcessor: Initializing 7z-wasm...')
-      this.sevenZip = await loadSevenZip()
+      this.sevenZip = await loadSevenZip(profileUrl)
       this.isInitialized = true
       console.log('🗜️ ArchiveProcessor: 7z-wasm initialized successfully')
     }
@@ -277,8 +280,9 @@ export class ArchiveProcessor {
  */
 export async function extractZipEntries(
   zipData: Uint8Array,
+  profileUrl?: string,
 ): Promise<Record<string, Uint8Array>> {
-  const sevenZip = await loadSevenZip()
+  const sevenZip = await loadSevenZip(profileUrl)
 
   const zipName = '_media_extract.zip'
   const extractDir = '_media_extracted'
@@ -295,7 +299,7 @@ export async function extractZipEntries(
     }
 
     // Extract
-    sevenZip.callMain(['x', zipName, `-o${extractDir}`, '-y'])
+    runSevenZip(sevenZip, ['x', zipName, `-o${extractDir}`, '-y'])
 
     // Collect extracted files recursively
     const result: Record<string, Uint8Array> = {}
@@ -304,7 +308,8 @@ export async function extractZipEntries(
       let entries: string[]
       try {
         entries = sevenZip.FS.readdir(dirPath)
-      } catch {
+      } catch (error) {
+        if (profileUrl) throw error
         return
       }
       for (const entry of entries) {
@@ -318,7 +323,8 @@ export async function extractZipEntries(
           } else {
             result[relPath] = sevenZip.FS.readFile(fullPath)
           }
-        } catch {
+        } catch (error) {
+          if (profileUrl) throw error
           // Skip files that can't be read
         }
       }

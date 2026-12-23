@@ -136,33 +136,56 @@ export async function checkToolBundles(browser, origin) {
       ![...engines].some((file) => file.includes('ffmpeg-core')),
       'Never prefetch the fallback engine',
     )
-    const prefetched = page.waitForRequest((request) =>
-      request.url().endsWith(`/${mediaWorker}`),
+    // Match the capability gate in useToolPrefetch. WebKit currently
+    // declines link prefetch, so no manifest or engine request should occur.
+    const supportsPrefetch = await page.evaluate(() =>
+      document.createElement('link').relList.supports('prefetch'),
     )
+    const prefetched = supportsPrefetch
+      ? page.waitForRequest((request) =>
+          request.url().endsWith(`/${mediaWorker}`),
+        )
+      : null
     await videoLink.click()
     await page.getByRole('heading', { name: 'Trim video', level: 1 }).waitFor()
-    await page
-      .locator(`link[rel=prefetch][href$="/${mediaWorker}"]`)
-      .waitFor({ state: 'attached' })
-    assert.match(
-      (await (await prefetched).allHeaders())['sec-purpose'] ?? '',
-      /prefetch/,
-    )
-    const hints = await page
-      .locator('link[rel=prefetch]')
-      .evaluateAll((links) =>
-        links.map((link) => ({
-          file: new URL(link.href).pathname.slice(1),
-          priority: link.fetchPriority,
-        })),
+    if (prefetched) {
+      await page
+        .locator(`link[rel=prefetch][href$="/${mediaWorker}"]`)
+        .waitFor({ state: 'attached' })
+      assert.match(
+        (await (await prefetched).allHeaders())['sec-purpose'] ?? '',
+        /prefetch/,
       )
-    assert(hints.some(({ file }) => file.endsWith('.js')))
-    assert(
-      hints.every(
-        ({ file, priority }) =>
-          manifest['/videos/trim'].includes(file) && priority === 'low',
-      ),
-    )
+      const hints = await page
+        .locator('link[rel=prefetch]')
+        .evaluateAll((links) =>
+          links.map((link) => ({
+            file: new URL(link.href).pathname.slice(1),
+            priority: link.fetchPriority,
+          })),
+        )
+      assert(hints.some(({ file }) => file.endsWith('.js')))
+      assert(
+        hints.every(
+          ({ file, priority }) =>
+            manifest['/videos/trim'].includes(file) && priority === 'low',
+        ),
+      )
+    } else {
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          ),
+      )
+      assert.equal(await page.locator('link[rel=prefetch]').count(), 0)
+      assert(
+        !requested.some(
+          (asset) =>
+            asset === 'tool-engine-prefetch.json' || engines.has(asset),
+        ),
+      )
+    }
     assert.deepEqual(
       await page.evaluate(() => globalThis.engineInitializations),
       [],

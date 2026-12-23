@@ -17,8 +17,9 @@ import {
 import { ResponsiveTabs } from '@/components/ui/responsive-tabs'
 import { ToolLayout } from '@/components/ToolLayout'
 import { FileUpload } from '@/components/FileUpload'
+import { createImageProcessor } from '@/lib/profiledImages'
 import {
-  ImageMagickProcessor,
+  type ImageMagickProcessor,
   type ImageMetadata,
   formatFileSize,
 } from '@/lib/imagemagick'
@@ -182,7 +183,7 @@ function ImageToolsLayout() {
   }))
 
   // Create ImageMagick processor instance - use useMemo to prevent recreation on every render
-  const imageMagickProcessor = useMemo(() => new ImageMagickProcessor(), [])
+  const imageMagickProcessor = useMemo(createImageProcessor, [])
 
   // Determine current tab from URL path
   const activeTab =

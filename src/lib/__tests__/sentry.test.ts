@@ -449,3 +449,22 @@ it('reports the ONNX recovery stage without sending file or model output', async
     mechanism: { handled: true },
   })
 })
+
+it('reports a handled WASM fallback without worker inputs or diagnostics', async () => {
+  captureError(new Error(secret), 'wasm.typst', '/office-documents/convert')
+  const event = await envelope()
+  expect(event.tags).toMatchObject({
+    source: 'wasm.typst',
+    route: '/office-documents/convert',
+  })
+  expect(event.fingerprint).toEqual([
+    'wasm.typst',
+    '/office-documents/convert',
+    'Error',
+  ])
+  expect(event.exception?.values?.[0]).toMatchObject({
+    value: 'Toolbox error',
+    mechanism: { handled: true },
+  })
+  expect(JSON.stringify(event)).not.toContain(secret)
+})
